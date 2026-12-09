@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# EduEthiopia Next.js foundation
 
-## Getting Started
+A separate Next.js App Router foundation for the EduEthiopia website. The Flask project and Flutter application remain separate and unchanged.
 
-First, run the development server:
+## Requirements
 
-```bash
+- Node.js 20.9 or newer (use an active LTS release)
+- npm
+
+## Run locally
+
+```powershell
+cd "C:\Users\SY Tech Solutions\Desktop\eduethiopia-next"
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. The public home page and route placeholders are available without environment values. Supabase is not connected in this phase.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Copy `.env.example` to `.env.local` only when preparing Supabase integration, then replace the public placeholders with the project URL and publishable key. Keep `SUPABASE_SECRET_KEY` server-only. Do not commit `.env.local` or share secret values.
 
-## Learn More
+## Routes
 
-To learn more about Next.js, take a look at the following resources:
+- `/` public homepage
+- `/login` sign-in placeholder
+- `/register` registration placeholder
+- `/forgot-password` recovery placeholder
+- `/dashboard` student dashboard placeholder (not protected yet)
+- `/admin` admin dashboard placeholder (not protected yet)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Authentication, Supabase access, database records, payments, admin authorization and content management are intentionally not implemented.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Structure
 
-## Deploy on Vercel
+```text
+src/
+  app/                 App Router pages, shared layout, styles and fallback states
+  components/          Shared branding, navigation and page foundations
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The color palette preserves the Flask site’s deep green and the existing “E” brand mark. The current Flask project did not contain a standalone logo asset to reuse.
