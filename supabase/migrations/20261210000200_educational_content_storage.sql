@@ -62,6 +62,36 @@ create policy "Students see current files for published content in scope" on pub
       and (c.university_id is null or c.university_id=p.university_id))
     and exists(select 1 from public.student_entitlements e where e.profile_id=(select auth.uid()) and e.scope='whole_platform'));
 
+create or replace function public.can_student_read_educational_storage_object(p_storage_path text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.educational_file_blobs as blob
+    join public.educational_files as file_record on file_record.sha256 = blob.sha256
+    join public.educational_content as content on content.current_file_id = file_record.id
+    join public.profiles as student on student.id = (select auth.uid())
+    where blob.storage_path = p_storage_path
+      and student.role = 'student'
+      and content.status = 'published'
+      and (content.university_id is null or content.university_id = student.university_id)
+      and exists (
+        select 1
+        from public.student_entitlements as entitlement
+        where entitlement.profile_id = student.id
+          and entitlement.scope = 'whole_platform'
+      )
+  );
+$$;
+revoke all on function public.can_student_read_educational_storage_object(text)
+  from public, anon, authenticated, service_role;
+grant execute on function public.can_student_read_educational_storage_object(text)
+  to authenticated;
+
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
 values('educational-materials','educational-materials',false,26214400,array['application/pdf','image/jpeg','image/png','image/webp',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -74,12 +104,8 @@ create policy "Admins read educational materials" on storage.objects for select 
   bucket_id='educational-materials' and exists(select 1 from public.profiles p
     where p.id=(select auth.uid()) and p.role='admin'));
 create policy "Students read published educational materials in scope" on storage.objects for select to authenticated using (
-  bucket_id='educational-materials' and exists(
-    select 1 from public.educational_file_blobs b join public.educational_files f on f.sha256=b.sha256
-      join public.educational_content c on c.current_file_id=f.id join public.profiles p on p.id=(select auth.uid())
-    where b.storage_path=name and p.role='student' and c.status='published'
-      and (c.university_id is null or c.university_id=p.university_id)
-      and exists(select 1 from public.student_entitlements e where e.profile_id=p.id and e.scope='whole_platform')));
+  bucket_id='educational-materials'
+  and public.can_student_read_educational_storage_object(name));
 create policy "Admins remove only unreferenced education uploads" on storage.objects for delete to authenticated using (
   bucket_id='educational-materials' and exists(select 1 from public.profiles p
     where p.id=(select auth.uid()) and p.role='admin')
