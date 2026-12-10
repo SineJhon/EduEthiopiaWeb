@@ -52,13 +52,15 @@ grant select on public.educational_content,public.educational_files to authentic
 create policy "Students see published content in their university scope" on public.educational_content
   for select to authenticated using (
     status='published' and exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='student'
-      and (university_id is null or university_id=p.university_id))
+      and (educational_content.university_id is null or educational_content.university_id=p.university_id))
     and exists(select 1 from public.student_entitlements e where e.profile_id=(select auth.uid()) and e.scope='whole_platform')
   );
 create policy "Students see current files for published content in scope" on public.educational_files
   for select to authenticated using (exists(select 1 from public.educational_content c
     join public.profiles p on p.id=(select auth.uid())
-    where c.id=content_id and c.current_file_id=id and c.status='published' and p.role='student'
+    where c.id=educational_files.content_id
+      and c.current_file_id=educational_files.id
+      and c.status='published' and p.role='student'
       and (c.university_id is null or c.university_id=p.university_id))
     and exists(select 1 from public.student_entitlements e where e.profile_id=(select auth.uid()) and e.scope='whole_platform'));
 
