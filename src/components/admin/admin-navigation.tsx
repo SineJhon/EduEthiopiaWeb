@@ -8,6 +8,8 @@ import {
   BookOpen,
   Building2,
   CreditCard,
+  KeyRound,
+  Settings2,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -24,10 +26,12 @@ const navigation = [
   { label: "Overview", href: "/admin", icon: LayoutDashboard },
   { label: "Students", href: "/admin/students", icon: UsersRound },
   { label: "Payments", href: "/admin/payments", icon: CreditCard },
+  { label: "Permanent access", href: "/admin/access", icon: KeyRound },
   { label: "Educational content", href: "/admin/content", icon: BookOpen },
   { label: "Universities", href: "/admin/universities", icon: Building2 },
   { label: "Complaints & support", href: "/admin/support", icon: MessageSquare },
   { label: "Audit logs", href: "/admin/audit-logs", icon: ScrollText },
+  { label: "Payment settings", href: "/admin/settings", icon: Settings2 },
 ];
 
 function initialsFor(name: string) {

@@ -9,8 +9,10 @@ import {
   CreditCard,
   ShieldCheck,
   UsersRound,
+  BookMarked,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { platformRpc, rpcObject } from "@/lib/platform/rpc";
 
 type Metric = {
   label: string;
@@ -43,38 +45,34 @@ const quickLinks = [
   {
     href: "/admin/students",
     title: "Student directory",
-    detail: "Student tools are being prepared",
+    detail: "Browse and review student profiles",
     icon: UsersRound,
   },
   {
     href: "/admin/payments",
     title: "Payment review",
-    detail: "Payment workflows are not connected",
+    detail: "Review pending manual payments",
     icon: CreditCard,
   },
   {
-    href: "/admin/universities",
-    title: "University catalogue",
-    detail: "Management controls are coming later",
+    href: "/admin/content",
+    title: "Educational content",
+    detail: "Manage and publish learning materials",
     icon: BookOpen,
   },
 ];
 
 export async function AdminOverview() {
   const supabase = await createClient();
-  const { count, error } = await supabase
-    .from("universities")
-    .select("id", { count: "exact", head: true })
-    .eq("active", true);
-
-  const universityCount = error || count === null
-    ? "—"
-    : new Intl.NumberFormat("en").format(count);
+  const { data, error } = await platformRpc(supabase).rpc("admin_dashboard_overview", {});
+  const overview = error ? {} : rpcObject(data);
+  const count = (key: string) => typeof overview[key] === "number" ? new Intl.NumberFormat("en").format(overview[key] as number) : "—";
+  const recentActivity = Array.isArray(overview.recent_activity) ? overview.recent_activity as Record<string, unknown>[] : [];
 
   const metrics: Metric[] = [
     {
       label: "Active universities",
-      value: universityCount,
+      value: count("active_universities"),
       detail: error ? "Catalogue count is unavailable" : "In the registration catalogue",
       status: error ? "Unavailable" : "Live catalogue data",
       icon: Building2,
@@ -82,27 +80,43 @@ export async function AdminOverview() {
     },
     {
       label: "Total students",
-      value: "—",
-      detail: "Student-wide reporting is not available yet",
-      status: "Not connected",
+      value: count("total_students"),
+      detail: error ? "Student count is unavailable" : "Registered student profiles",
+      status: error ? "Unavailable" : "Live data",
       icon: UsersRound,
       tone: "blue",
     },
     {
       label: "Pending payment requests",
-      value: "—",
-      detail: "Payment review is not implemented",
-      status: "Not connected",
+      value: count("pending_payment_requests"),
+      detail: error ? "Payment count is unavailable" : "Awaiting administrator review",
+      status: error ? "Unavailable" : "Live data",
       icon: CreditCard,
       tone: "gold",
     },
     {
       label: "Students with permanent access",
-      value: "—",
-      detail: "An access entitlement model is not defined",
-      status: "Not modeled",
+      value: count("students_with_permanent_access"),
+      detail: error ? "Access count is unavailable" : "Permanent platform entitlements",
+      status: error ? "Unavailable" : "Live data",
       icon: ShieldCheck,
       tone: "burgundy",
+    },
+    {
+      label: "Approved payments",
+      value: count("approved_payments"),
+      detail: error ? "Payment total is unavailable" : "Approved payment requests",
+      status: error ? "Unavailable" : "Live data",
+      icon: CreditCard,
+      tone: "green",
+    },
+    {
+      label: "Published learning materials",
+      value: count("published_educational_materials"),
+      detail: error ? "Content total is unavailable" : "Visible to eligible students",
+      status: error ? "Unavailable" : "Live data",
+      icon: BookMarked,
+      tone: "blue",
     },
   ];
 
@@ -144,13 +158,13 @@ export async function AdminOverview() {
               <h2 id="admin-activity-title">Recent administrative activity</h2>
             </div>
           </div>
-          <div className="admin-empty-state" role="status">
+          {recentActivity.length ? <ul className="admin-activity-list">{recentActivity.map((item, index) => <li key={`${String(item.target_id)}-${index}`}><strong>{String(item.action ?? "Activity")}</strong><span>{String(item.actor_email ?? "Administrator")} · {String(item.target_type ?? "record")}</span><time>{item.occurred_at ? new Date(String(item.occurred_at)).toLocaleString() : ""}</time></li>)}</ul> : <div className="admin-empty-state" role="status">
             <span className="admin-empty-icon"><CircleDashed size={21} aria-hidden="true" /></span>
             <div>
-              <strong>Activity feed not connected</strong>
-              <p>Audit events will appear here after the audit schema and trusted event recording are available.</p>
+              <strong>No administrative activity yet</strong>
+              <p>Payment and content changes will be recorded here when they occur.</p>
             </div>
-          </div>
+          </div>}
         </section>
 
         <section className="admin-panel admin-quick-panel" aria-labelledby="admin-quick-actions-title">
@@ -181,8 +195,7 @@ export async function AdminOverview() {
       <aside className="admin-overview-note" aria-label="Dashboard data status">
         <ShieldCheck size={19} aria-hidden="true" />
         <p>
-          Only the active university catalogue is counted here. Student, payment, access, and activity
-          data will be added when their secure data sources and workflows are ready.
+          {error ? "Some reporting data is currently unavailable." : "Dashboard counts come from the protected database reporting function. Review payment totals, educational material and activity in their dedicated modules."}
         </p>
       </aside>
     </main>
