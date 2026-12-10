@@ -1,5 +1,5 @@
-import { DashboardPlaceholder } from "@/components/dashboard-placeholder";
+import { AdminOverview } from "@/components/admin/admin-overview";
 
 export default function AdminPage() {
-  return <DashboardPlaceholder kind="admin" />;
+  return <AdminOverview />;
 }
