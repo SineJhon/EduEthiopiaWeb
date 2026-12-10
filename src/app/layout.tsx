@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { SiteChrome } from "@/components/site-chrome";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 
@@ -9,5 +10,13 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body className="flex min-h-screen flex-col antialiased"><SiteHeader />{children}<SiteFooter /></body></html>;
+  return (
+    <html lang="en">
+      <body className="flex min-h-screen flex-col antialiased">
+        <SiteChrome header={<SiteHeader />} footer={<SiteFooter />}>
+          {children}
+        </SiteChrome>
+      </body>
+    </html>
+  );
 }

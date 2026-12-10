@@ -45,3 +45,6 @@ body { min-height: 100vh; background: var(--canvas); color: var(--ink); font-fam
   html { scroll-behavior: auto; }
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }
+/* Admin routes use their own shell and navigation. */
+.site-chrome-slot { display: contents; }
+body:has(.admin-shell) .site-chrome-slot { display: none; }
