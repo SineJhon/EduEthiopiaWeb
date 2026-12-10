@@ -957,3 +957,549 @@ html[data-admin-theme="dark"] .admin-stat-status-burgundy { background: #35111a;
     transition: none;
   }
 }
+
+.admin-students {
+  display: grid;
+  gap: 22px;
+}
+
+.admin-students-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.admin-students-heading h1 {
+  margin: 6px 0 8px;
+  color: var(--admin-text);
+  font-size: clamp(28px, 3vw, 36px);
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+}
+
+.admin-students-heading > div > p:last-child {
+  margin: 0;
+  color: var(--admin-muted);
+  font-size: 14px;
+}
+
+.admin-students-count {
+  display: grid;
+  gap: 2px;
+  min-width: 104px;
+  padding: 14px 18px;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-md);
+  background: var(--admin-surface);
+  text-align: right;
+}
+
+.admin-students-count strong {
+  color: var(--admin-primary);
+  font-size: 24px;
+  line-height: 1;
+}
+
+.admin-students-count span {
+  color: var(--admin-muted);
+  font-size: 12px;
+}
+
+.admin-student-directory-panel,
+.admin-student-detail-card {
+  overflow: hidden;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-lg);
+  background: var(--admin-surface);
+  box-shadow: var(--admin-shadow-sm);
+}
+
+.admin-student-filters {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 20px;
+  border-bottom: 1px solid var(--admin-outline);
+}
+
+.admin-student-filters label {
+  display: grid;
+  gap: 7px;
+  color: var(--admin-text);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.admin-student-search {
+  flex: 1 1 280px;
+  max-width: 440px;
+}
+
+.admin-student-university-filter {
+  flex: 1 1 250px;
+  max-width: 340px;
+}
+
+.admin-student-filters input,
+.admin-student-filters select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-sm);
+  outline: none;
+  background: var(--admin-surface);
+  color: var(--admin-text);
+  font: inherit;
+  font-size: 14px;
+}
+
+.admin-student-filters input:focus-visible,
+.admin-student-filters select:focus-visible,
+.admin-student-filter-button:focus-visible,
+.admin-student-pagination a:focus-visible,
+.admin-student-detail-link:focus-visible,
+.admin-student-name:focus-visible,
+.admin-student-back-link:focus-visible {
+  outline: 3px solid var(--admin-primary);
+  outline-offset: 2px;
+}
+
+.admin-student-filter-button,
+.admin-student-error button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--admin-primary);
+  border-radius: var(--admin-radius-sm);
+  background: var(--admin-primary);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-student-clear-link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 8px;
+  color: var(--admin-primary);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.admin-student-table-wrap {
+  overflow-x: auto;
+}
+
+.admin-student-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.admin-student-table th,
+.admin-student-table td {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--admin-outline);
+  color: var(--admin-text);
+  font-size: 13px;
+  vertical-align: middle;
+}
+
+.admin-student-table thead th {
+  background: var(--admin-surface-raised);
+  color: var(--admin-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.admin-student-table tbody tr:last-child th,
+.admin-student-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.admin-student-table tbody tr:hover {
+  background: color-mix(in srgb, var(--admin-primary-soft) 35%, var(--admin-surface));
+}
+
+.admin-student-table tbody th {
+  min-width: 220px;
+  font-weight: 500;
+}
+
+.admin-student-name,
+.admin-student-email {
+  display: block;
+}
+
+.admin-student-name {
+  width: fit-content;
+  color: var(--admin-text);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.admin-student-name:hover,
+.admin-student-detail-link:hover,
+.admin-student-back-link:hover {
+  color: var(--admin-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.admin-student-email {
+  margin-top: 4px;
+  color: var(--admin-muted);
+  font-size: 12px;
+}
+
+.admin-student-detail-link {
+  color: var(--admin-primary);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.admin-student-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--admin-outline);
+}
+
+.admin-student-pagination p {
+  margin: 0;
+  color: var(--admin-muted);
+  font-size: 12px;
+}
+
+.admin-student-pagination nav {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12px;
+}
+
+.admin-student-pagination a {
+  color: var(--admin-primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.admin-student-pagination [aria-disabled="true"] {
+  color: var(--admin-muted);
+  opacity: 0.65;
+}
+
+.admin-student-page-count {
+  color: var(--admin-muted);
+  white-space: nowrap;
+}
+
+.admin-student-empty {
+  display: grid;
+  justify-items: center;
+  padding: 56px 24px;
+  text-align: center;
+}
+
+.admin-student-empty-mark {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--admin-primary-soft);
+  color: var(--admin-primary);
+  font-size: 24px;
+}
+
+.admin-student-empty h2 {
+  margin: 16px 0 6px;
+  color: var(--admin-text);
+  font-size: 17px;
+}
+
+.admin-student-empty p,
+.admin-student-privacy-note {
+  max-width: 660px;
+  margin: 0;
+  color: var(--admin-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.admin-student-privacy-note {
+  padding: 0 2px;
+}
+
+.admin-student-back-link {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 8px;
+  color: var(--admin-muted);
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.admin-student-detail-heading {
+  align-items: center;
+}
+
+.admin-student-detail-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 999px;
+  background: var(--admin-surface);
+  color: var(--admin-primary);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-student-detail-card {
+  padding: 26px;
+}
+
+.admin-student-detail-card-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--admin-outline);
+}
+
+.admin-student-detail-avatar {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 18px;
+  background: var(--admin-primary-soft);
+  color: var(--admin-primary);
+  font-size: 22px;
+  font-weight: 750;
+}
+
+.admin-student-detail-card-heading h2 {
+  margin: 4px 0 0;
+  color: var(--admin-text);
+  font-size: 19px;
+}
+
+.admin-student-details-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin: 0;
+  padding-top: 22px;
+}
+
+.admin-student-details-list > div {
+  min-width: 0;
+}
+
+.admin-student-details-list dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--admin-muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.admin-student-details-list dt svg {
+  color: var(--admin-primary);
+}
+
+.admin-student-details-list dd {
+  overflow-wrap: anywhere;
+  margin: 8px 0 0;
+  color: var(--admin-text);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.admin-student-details-list a {
+  color: inherit;
+  text-decoration-color: var(--admin-border);
+  text-underline-offset: 3px;
+}
+
+.admin-student-error {
+  padding: 32px;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-lg);
+  background: var(--admin-surface);
+}
+
+.admin-student-error h1 {
+  margin: 8px 0;
+  color: var(--admin-text);
+  font-size: 24px;
+}
+
+.admin-student-error p:not(.admin-eyebrow) {
+  color: var(--admin-muted);
+}
+
+.admin-student-error button {
+  margin-top: 10px;
+}
+
+.admin-student-skeleton-heading,
+.admin-student-skeleton-filters,
+.admin-student-skeleton-row {
+  border-radius: var(--admin-radius-sm);
+  background: var(--admin-surface-raised);
+  animation: admin-student-pulse 1.3s ease-in-out infinite alternate;
+}
+
+.admin-student-skeleton-heading {
+  width: 44%;
+  height: 86px;
+}
+
+.admin-student-skeleton-panel {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-lg);
+  background: var(--admin-surface);
+}
+
+.admin-student-skeleton-filters {
+  height: 48px;
+  margin-bottom: 8px;
+}
+
+.admin-student-skeleton-row {
+  height: 58px;
+}
+
+.admin-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+@keyframes admin-student-pulse {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 760px) {
+  .admin-students-heading {
+    align-items: flex-start;
+  }
+
+  .admin-student-filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .admin-student-search {
+    grid-column: 1 / -1;
+    max-width: none;
+  }
+
+  .admin-student-university-filter {
+    max-width: none;
+  }
+
+  .admin-student-filter-button {
+    align-self: end;
+  }
+
+  .admin-student-clear-link {
+    grid-column: 1 / -1;
+    min-height: 24px;
+  }
+
+  .admin-student-details-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .admin-students-heading {
+    gap: 12px;
+  }
+
+  .admin-students-count {
+    min-width: 76px;
+    padding: 11px;
+  }
+
+  .admin-students-count strong {
+    font-size: 20px;
+  }
+
+  .admin-student-filters {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+
+  .admin-student-search,
+  .admin-student-university-filter,
+  .admin-student-clear-link {
+    grid-column: 1;
+  }
+
+  .admin-student-filter-button {
+    width: 100%;
+  }
+
+  .admin-student-pagination {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 16px;
+  }
+
+  .admin-student-pagination nav {
+    width: 100%;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .admin-student-table th,
+  .admin-student-table td {
+    padding: 14px 12px;
+  }
+
+  .admin-student-table thead th:nth-child(2),
+  .admin-student-table tbody td:nth-child(2) {
+    min-width: 180px;
+  }
+
+  .admin-student-detail-card {
+    padding: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-student-skeleton-heading,
+  .admin-student-skeleton-filters,
+  .admin-student-skeleton-row {
+    animation: none;
+  }
+}
