@@ -1,0 +1,75 @@
+.admin-shell {
+  --admin-primary: #087b50;
+  --admin-primary-dark: #075638;
+  --admin-primary-soft: #e6f2ec;
+  --admin-background: #f4f7f3;
+  --admin-sage: #dce8de;
+  --admin-surface: #ffffff;
+  --admin-surface-raised: #edf2ec;
+  --admin-text: #202b25;
+  --admin-muted: #89958e;
+  --admin-border: #d7e0d8;
+  --admin-outline: #e7ece7;
+  --admin-gold: #e7b52e;
+  --admin-burgundy: #8f263b;
+  --admin-blue: #356b9a;
+  --admin-shadow-sm: 0 2px 8px rgb(32 43 37 / 6%);
+  --admin-shadow-md: 0 12px 30px rgb(32 43 37 / 8%);
+  --admin-space-1: 4px;
+  --admin-space-2: 8px;
+  --admin-space-3: 16px;
+  --admin-space-4: 24px;
+  --admin-space-5: 32px;
+  --admin-radius-sm: 12px;
+  --admin-radius-md: 16px;
+  --admin-radius-lg: 20px;
+  --admin-radius-xl: 28px;
+  --admin-font: Inter, "Segoe UI", system-ui, sans-serif;
+  min-height: 100vh;
+  color: var(--admin-text);
+  background: var(--admin-background);
+  color-scheme: light;
+  font-family: var(--admin-font);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-admin-theme="light"]) .admin-shell {
+    --admin-primary: #82c99d;
+    --admin-primary-dark: #b7f2cc;
+    --admin-primary-soft: #26372c;
+    --admin-background: #171f1a;
+    --admin-sage: #222c25;
+    --admin-surface: #222c25;
+    --admin-surface-raised: #2d3831;
+    --admin-text: #e8eee9;
+    --admin-muted: #b6c1b9;
+    --admin-border: #46534a;
+    --admin-outline: #46534a;
+    --admin-gold: #f2c94c;
+    --admin-burgundy: #e58a9c;
+    --admin-blue: #9fc7f2;
+    --admin-shadow-sm: 0 2px 8px rgb(0 0 0 / 18%);
+    --admin-shadow-md: 0 12px 30px rgb(0 0 0 / 24%);
+    color-scheme: dark;
+  }
+}
+
+html[data-admin-theme="dark"] .admin-shell {
+  --admin-primary: #82c99d;
+  --admin-primary-dark: #b7f2cc;
+  --admin-primary-soft: #26372c;
+  --admin-background: #171f1a;
+  --admin-sage: #222c25;
+  --admin-surface: #222c25;
+  --admin-surface-raised: #2d3831;
+  --admin-text: #e8eee9;
+  --admin-muted: #b6c1b9;
+  --admin-border: #46534a;
+  --admin-outline: #46534a;
+  --admin-gold: #f2c94c;
+  --admin-burgundy: #e58a9c;
+  --admin-blue: #9fc7f2;
+  --admin-shadow-sm: 0 2px 8px rgb(0 0 0 / 18%);
+  --admin-shadow-md: 0 12px 30px rgb(0 0 0 / 24%);
+  color-scheme: dark;
+}
