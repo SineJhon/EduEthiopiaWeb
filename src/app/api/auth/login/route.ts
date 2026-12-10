@@ -22,6 +22,7 @@ export async function POST(request: Request) {
       .eq("id", profile.university_id).maybeSingle();
     return Response.json({
       token: data.session.access_token,
+      refresh_token: data.session.refresh_token,
       user: { id: profile.id, name: profile.full_name, email: profile.email, university: university?.name ?? "", role: profile.role },
     });
   } catch (error) {
