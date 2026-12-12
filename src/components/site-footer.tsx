@@ -5,7 +5,7 @@ const footerLinks = [
   { href: "/", label: "Home" },
   { href: "/#resources", label: "Learning resources" },
   { href: "/#about", label: "About" },
-  { href: "/login", label: "Login" },
+  { href: "/login", label: "Administrator login" },
 ];
 
 export function SiteFooter() {

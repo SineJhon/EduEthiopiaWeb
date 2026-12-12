@@ -9,7 +9,7 @@ export function HeroSection() {
         <h1 id="hero-title" className="mt-6 max-w-2xl font-display text-5xl font-semibold leading-[1.06] tracking-[-0.045em] text-ink sm:text-6xl lg:text-[4.25rem]">Your University Journey, <span className="text-brand-700">Better Supported.</span></h1>
         <p className="mt-6 max-w-xl text-base leading-7 text-muted sm:text-lg sm:leading-8">Access learning materials, practice questions, examination resources and intelligent study support in one platform.</p>
         <div className="mt-8 flex flex-wrap items-center gap-3">
-          <Link href="/register" className="inline-flex items-center gap-2 rounded-md bg-brand-700 px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">Get Started <ArrowUpRight size={17} aria-hidden="true" /></Link>
+          <Link href="/register" className="inline-flex items-center gap-2 rounded-md bg-brand-700 px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">Android student app <ArrowUpRight size={17} aria-hidden="true" /></Link>
           <Link href="#resources" className="inline-flex items-center gap-2 rounded-md border border-line bg-white px-5 py-3.5 text-sm font-semibold text-ink transition-colors hover:border-brand-500 hover:text-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">Explore Learning <ArrowDown size={16} aria-hidden="true" /></Link>
         </div>
         <p className="mt-8 border-l-2 border-brand-500 pl-4 text-sm text-muted" lang="am">ከተማሪዎች ጋር፣ ለተማሪዎች</p>

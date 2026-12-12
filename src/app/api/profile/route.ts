@@ -3,7 +3,7 @@ import { apiActor, apiErrorResponse, apiValidation } from "@/lib/api/auth";
 import { platformRpc, rpcObject } from "@/lib/platform/rpc";
 
 async function legacyProfile(request: Request) {
-  const actor = await apiActor(request);
+  const actor = await apiActor(request, "student");
   const { data: university } = await actor.supabase.from("universities").select("name").eq("id", actor.universityId).maybeSingle();
   let entitlements: unknown[] = [];
   if (actor.role === "student") {

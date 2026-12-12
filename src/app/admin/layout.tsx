@@ -13,7 +13,7 @@ export default async function AdminLayout({
   } catch (error) {
     if (!(error instanceof AdminAuthorizationError)) throw error;
     if (error.code === "unauthenticated") redirect("/login?next=%2Fadmin");
-    if (error.code === "forbidden") redirect("/dashboard");
+    if (error.code === "forbidden") redirect("/login?error=admin_required");
     throw new Error("Admin authorization is temporarily unavailable.");
   }
 

@@ -18,6 +18,7 @@ export async function POST(request: Request) {
     const { data: profile, error: profileError } = await supabase.from("profiles")
       .select("id,full_name,email,university_id,role").eq("id", data.user.id).maybeSingle();
     if (profileError || !profile) return apiValidation("Your account profile is not ready.", 503);
+    if (profile.role !== "student") return apiValidation("This sign-in is for student accounts in the Android app.", 403);
     const { data: university } = await supabase.from("universities").select("name")
       .eq("id", profile.university_id).maybeSingle();
     return Response.json({

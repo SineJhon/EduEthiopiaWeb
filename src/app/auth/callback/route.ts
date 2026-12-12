@@ -1,15 +1,36 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-function destination(value: string | null, origin: URL) {
-  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return new URL("/dashboard", origin);
+
+function adminDestination(value: string | null, origin: URL) {
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes(String.fromCharCode(92))) return new URL("/admin", origin);
   const target = new URL(value, origin);
-  return target.origin === origin.origin ? target : new URL("/dashboard", origin);
+  if (target.origin !== origin.origin) return new URL("/admin", origin);
+  if (target.pathname === "/reset-password") return target;
+  return target.pathname === "/admin" || target.pathname.startsWith("/admin/") ? target : new URL("/admin", origin);
 }
+
 export async function GET(request: NextRequest) {
-  const code = request.nextUrl.searchParams.get("code");
-  if (!code) return NextResponse.redirect(new URL("/login?error=auth_callback", request.url));
+  const origin = request.nextUrl;
+  const code = origin.searchParams.get("code");
+  if (!code) return NextResponse.redirect(new URL("/login?error=auth_callback", origin));
   const supabase = await createClient();
   const { error } = await supabase.auth.exchangeCodeForSession(code);
-  if (error) return NextResponse.redirect(new URL("/login?error=auth_callback", request.url));
-  return NextResponse.redirect(destination(request.nextUrl.searchParams.get("next"), request.nextUrl));
+  if (error) return NextResponse.redirect(new URL("/login?error=auth_callback", origin));
+
+  const { data: claims, error: claimsError } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (claimsError || typeof userId !== "string") {
+    await supabase.auth.signOut();
+    return NextResponse.redirect(new URL("/login?error=auth_callback", origin));
+  }
+  const { data: profile, error: profileError } = await supabase.from("profiles").select("role").eq("id", userId).maybeSingle();
+  if (profileError || !profile) {
+    await supabase.auth.signOut();
+    return NextResponse.redirect(new URL("/login?error=auth_callback", origin));
+  }
+  if (profile.role !== "admin") {
+    await supabase.auth.signOut();
+    return NextResponse.redirect(new URL("/register?confirmed=1", origin));
+  }
+  return NextResponse.redirect(adminDestination(origin.searchParams.get("next"), origin));
 }
