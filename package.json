@@ -10,6 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test:auth": "node --experimental-strip-types --test tests/auth/student-password-recovery.test.mjs",
     "check:supabase": "node scripts/check-supabase.mjs"
   },
   "dependencies": {
