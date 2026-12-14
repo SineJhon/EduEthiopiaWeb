@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>Reset your Edu Ethiopia password</title>
+  </head>
+  <body style="margin:0;padding:0;background:#f5f2e9;color:#0d2923;font-family:Arial,Helvetica,sans-serif;">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">
+      Use the secure link to reset your Edu Ethiopia password.
+    </div>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#f5f2e9;padding:32px 12px;">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background:#ffffff;border-radius:18px;overflow:hidden;">
+            <tr>
+              <td align="center" style="background:#153d32;padding:30px 24px 26px;">
+                <img src="https://www.image2url.com/r2/default/images/1797060521208-1fdd6b73-da84-4c1e-84c7-5a3cae8e566d.jpg" width="68" height="68" alt="Edu Ethiopia" style="display:block;width:68px;height:68px;object-fit:cover;border-radius:50%;border:2px solid #c5a46d;">
+                <p style="margin:13px 0 0;color:#ffffff;font-size:20px;font-weight:bold;letter-spacing:.3px;">EDU ETHIOPIA</p>
+                <p style="margin:5px 0 0;color:#e2d2b2;font-size:12px;letter-spacing:2px;text-transform:uppercase;">Learn with purpose</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:38px 34px 30px;">
+                <p style="margin:0 0 10px;color:#c5a46d;font-size:12px;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;">Account security</p>
+                <h1 style="margin:0 0 16px;color:#0d2923;font-size:27px;line-height:1.25;">Reset your password</h1>
+                <p style="margin:0 0 26px;color:#5d665b;font-size:16px;line-height:1.65;">We received a request to reset the password for your Edu Ethiopia account. Tap the button below to continue in the app.</p>
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 auto 26px;">
+                  <tr>
+                    <td align="center" bgcolor="#153d32" style="border-radius:8px;">
+                      <a href="{{ if eq .RedirectTo "com.example.eduethiopia://auth/recovery" }}{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=recovery{{ else }}{{ .ConfirmationURL }}{{ end }}" style="display:inline-block;padding:15px 30px;border:1px solid #c5a46d;border-radius:8px;color:#ffffff;font-size:16px;font-weight:bold;text-decoration:none;">Reset password</a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:0 0 8px;color:#5d665b;font-size:13px;line-height:1.6;">If the button does not open the app, copy this link into your Android browser:</p>
+                <p style="margin:0 0 25px;overflow-wrap:anywhere;font-size:12px;line-height:1.6;"><a href="{{ if eq .RedirectTo "com.example.eduethiopia://auth/recovery" }}{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=recovery{{ else }}{{ .ConfirmationURL }}{{ end }}" style="color:#153d32;">{{ if eq .RedirectTo "com.example.eduethiopia://auth/recovery" }}{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=recovery{{ else }}{{ .ConfirmationURL }}{{ end }}</a></p>
+                <div style="height:1px;background:#e9e5dc;"></div>
+                <p style="margin:22px 0 0;color:#5d665b;font-size:13px;line-height:1.65;"><strong style="color:#153d32;">Security notice:</strong> This one-time link expires and can only be used once. If you did not request a password reset, you can ignore this message. Your password will not change unless you complete the process.</p>
+              </td>
+            </tr>
+            <tr>
+              <td align="center" style="background:#0d2923;padding:20px 24px;">
+                <p style="margin:0;color:#ffffff;font-size:13px;font-weight:bold;">Edu Ethiopia</p>
+                <p style="margin:6px 0 0;color:#c8d1c9;font-size:12px;line-height:1.5;">Supporting every step of your learning journey.</p>
+              </td>
+            </tr>
+          </table>
+          <p style="max-width:560px;margin:16px auto 0;color:#5d665b;font-size:11px;line-height:1.5;text-align:center;">This message was sent because a password reset was requested for an Edu Ethiopia account.</p>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

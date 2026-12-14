@@ -1,11 +1,24 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 
+function hasRecoveryMethod(accessToken: string) {
+  try {
+    const encodedClaims = accessToken.split(".")[1];
+    if (!encodedClaims) return false;
+    const claims = JSON.parse(Buffer.from(encodedClaims, "base64url").toString("utf8")) as {
+      amr?: Array<{ method?: string }>;
+    };
+    // The token is checked with Auth's getUser call before this claim is trusted.
+    return Array.isArray(claims.amr) && claims.amr.some((method) => method.method === "recovery");
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null) as Record<string, unknown> | null;
-  const suppliedAccessToken = body?.access_token;
-  const hasAccessToken = typeof suppliedAccessToken === "string" && suppliedAccessToken.length >= 40 && suppliedAccessToken.length <= 8192;
-  if (!hasAccessToken) {
+  const tokenHash = body?.token_hash;
+  if (typeof tokenHash !== "string" || tokenHash.length < 20 || tokenHash.length > 2048) {
     return Response.json({ error: { code: "validation_error", message: "The recovery link is invalid." } }, { status: 400, headers: { "Cache-Control": "no-store" } });
   }
 
@@ -14,26 +27,26 @@ export async function POST(request: Request) {
   if (!url || !key) return Response.json({ error: { code: "unavailable", message: "Password recovery is temporarily unavailable." } }, { status: 503, headers: { "Cache-Control": "no-store" } });
 
   try {
-    // GoTrue has consumed the email OTP before redirecting here. Validate only
-    // the resulting bearer session; never reinterpret the original /verify
-    // `token` query value as a session token or token_hash.
-    const accessToken = suppliedAccessToken as string;
-    const userClient = createSupabaseClient<Database>(url, key, {
-      global: { headers: { Authorization: `Bearer ${accessToken}` } },
-      auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    const supabase = createSupabaseClient<Database>(url, key, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     });
-    const { data, error } = await userClient.auth.getUser(accessToken);
-    if (error || !data.user?.id) {
+    const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "recovery" });
+    const session = data.session;
+    if (error || !session?.access_token || !data.user?.id) {
       return Response.json({ error: { code: "invalid_recovery", message: "The recovery link is invalid or expired." } }, { status: 400, headers: { "Cache-Control": "no-store" } });
     }
-    const userId = data.user.id;
+    const accessToken = session.access_token;
+    const { data: verifiedUser, error: userError } = await supabase.auth.getUser(accessToken);
+    if (userError || verifiedUser.user?.id !== data.user.id || !hasRecoveryMethod(accessToken)) {
+      return Response.json({ error: { code: "invalid_recovery", message: "The recovery link is invalid or expired." } }, { status: 400, headers: { "Cache-Control": "no-store" } });
+    }
 
     const recoveryClient = createSupabaseClient<Database>(url, key, {
       global: { headers: { Authorization: `Bearer ${accessToken}` } },
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     });
     const { data: profile, error: profileError } = await recoveryClient
-      .from("profiles").select("role").eq("id", userId).maybeSingle();
+      .from("profiles").select("role").eq("id", verifiedUser.user.id).maybeSingle();
     if (profileError || profile?.role !== "student") {
       return Response.json({ error: { code: "forbidden", message: "Student password recovery is available in the Android app." } }, { status: 403, headers: { "Cache-Control": "no-store" } });
     }

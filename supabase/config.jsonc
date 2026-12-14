@@ -190,7 +190,21 @@
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["https://127.0.0.1:3000", "https://eduethiopia.sinejhon.studio/auth/confirm", "http://localhost:3000/auth/confirm", "com.example.eduethiopia://auth/confirm", "com.example.eduethiopia://auth/recovery"],
+    "additional_redirect_urls": [
+      "https://127.0.0.1:3000",
+      "https://eduethiopia.sinejhon.studio/auth/callback",
+      "http://localhost:3000/auth/callback",
+      "https://eduethiopia.sinejhon.studio/auth/callback?next=%2Freset-password",
+      "http://localhost:3000/auth/callback?next=%2Freset-password",
+      "https://eduethiopia.sinejhon.studio/auth/confirm",
+      "http://localhost:3000/auth/confirm",
+      "https://edu-ethiopia-web-sinejhons-projects.vercel.app/",
+      "https://edu-ethiopia-web-sinejhons-projects.vercel.app/**",
+      "https://edu-*-ethiopia-web-sinejhons-projects.vercel.app",
+      "https://edu-*-ethiopia-web-sinejhons-projects.vercel.app/**",
+      "com.example.eduethiopia://auth/confirm",
+      "com.example.eduethiopia://auth/recovery"
+    ],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
@@ -283,12 +297,12 @@
       // },
 
       // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      "template": {
+        "recovery": {
+          "subject": "Reset your Edu Ethiopia password",
+          "content_path": "./supabase/templates/recovery.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

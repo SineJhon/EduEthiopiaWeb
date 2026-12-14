@@ -2,6 +2,20 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { meetsStudentPasswordPolicy } from "../../../../../lib/auth/password-policy.ts";
 
+function hasRecoveryMethod(accessToken: string) {
+  try {
+    const encodedClaims = accessToken.split(".")[1];
+    if (!encodedClaims) return false;
+    const claims = JSON.parse(Buffer.from(encodedClaims, "base64url").toString("utf8")) as {
+      amr?: Array<{ method?: string }>;
+    };
+    // getUser verifies the signed token before this claim is trusted.
+    return Array.isArray(claims.amr) && claims.amr.some((method) => method.method === "recovery");
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null) as Record<string, unknown> | null;
   const accessToken = body?.recovery_access_token;
@@ -20,6 +34,9 @@ export async function POST(request: Request) {
     const { data, error } = await supabase.auth.getUser(accessToken);
     if (error || !data.user?.id) {
       return Response.json({ error: { code: "invalid_recovery", message: "The recovery link is invalid or expired." } }, { status: 400, headers: { "Cache-Control": "no-store" } });
+    }
+    if (!hasRecoveryMethod(accessToken)) {
+      return Response.json({ error: { code: "forbidden", message: "A verified recovery link is required to update this password." } }, { status: 403, headers: { "Cache-Control": "no-store" } });
     }
     const { data: profile, error: profileError } = await supabase
       .from("profiles").select("role").eq("id", data.user.id).maybeSingle();

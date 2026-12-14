@@ -15,12 +15,11 @@ export async function POST(request: Request) {
     if (!url || !key) {
       return validation("Password recovery is temporarily unavailable.", 503);
     }
-    // This endpoint is called by Flutter, which cannot retain a server-side
-    // PKCE verifier cookie. Use the native implicit redirect so Supabase
-    // returns the recovery session in the app link fragment.
+    // Student recovery is a native, one-time token-hash flow. The email
+    // template uses .RedirectTo and .TokenHash to link here without hitting
+    // Supabase's consuming /verify URL when mail scanners inspect the message.
     const supabase = createSupabaseClient(url, key, {
       auth: {
-        flowType: "implicit",
         persistSession: false,
         autoRefreshToken: false,
         detectSessionInUrl: false,
