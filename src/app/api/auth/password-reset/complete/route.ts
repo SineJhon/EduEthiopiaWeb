@@ -10,7 +10,9 @@ function hasRecoveryMethod(accessToken: string) {
       amr?: Array<{ method?: string }>;
     };
     // getUser verifies the signed token before this claim is trusted.
-    return Array.isArray(claims.amr) && claims.amr.some((method) => method.method === "recovery");
+    // verifyOtp(type: "recovery") issues "otp" (or "recovery"), while password logins issue "password".
+    return Array.isArray(claims.amr)
+      && claims.amr.some((method) => method.method === "recovery" || method.method === "otp");
   } catch {
     return false;
   }

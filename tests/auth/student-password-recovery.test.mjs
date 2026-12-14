@@ -55,18 +55,31 @@ function authSession(accessToken = token()) {
   };
 }
 
-function mockFetch({ role = "student", userStatus = 200, session = authSession(), onUpdate = () => {} } = {}) {
+function mockFetch({
+  role = "student",
+  userStatus = 200,
+  verifyError = null,
+  session = authSession(),
+  getUserId = "student-123",
+  onUpdate = () => {},
+} = {}) {
   const requests = [];
   globalThis.fetch = async (input, init = {}) => {
     const url = new URL(typeof input === "string" ? input : input.url);
     requests.push({ url, init });
     if (url.pathname === "/auth/v1/recover") return Response.json({});
     if (url.pathname === "/auth/v1/verify") {
-      if (userStatus !== 200) return Response.json({ message: "Invalid or expired OTP" }, { status: userStatus });
+      if (verifyError) {
+        return Response.json(verifyError.body, { status: verifyError.status });
+      }
+      if (userStatus !== 200) return Response.json({ message: "Invalid or expired OTP", code: "otp_expired" }, { status: userStatus });
       return Response.json(session);
     }
     if (url.pathname === "/auth/v1/user" && init.method !== "PUT") {
-      return userResponse(userStatus);
+      if (userStatus !== 200) return userResponse(userStatus);
+      const user = await userResponse(200).json();
+      user.id = getUserId;
+      return Response.json(user);
     }
     if (url.pathname === "/rest/v1/profiles") {
       return Response.json({ role });
@@ -163,30 +176,122 @@ describe("Flutter student password recovery API", () => {
     assert.equal(requests.length, 0);
   });
 
-  it("consumes token hashes only through Supabase recovery OTP verification", async () => {
+  it("consumes token hashes only through Supabase recovery OTP verification and establishes an otp/recovery session", async () => {
     configure();
-    const requests = mockFetch();
-    const response = await verifyReset(new Request("https://web.test/api/auth/password-reset/verify", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token_hash: "t".repeat(50) }),
-    }));
-    assert.equal(response.status, 200);
-    assert.equal((await response.json()).recovery_access_token, token());
-    const verify = requests.find(({ url }) => url.pathname === "/auth/v1/verify");
-    assert.ok(verify);
-    assert.equal(JSON.parse(verify.init.body).type, "recovery");
-    assert.equal(JSON.parse(verify.init.body).token_hash, "t".repeat(50));
+    for (const method of ["otp", "recovery"]) {
+      const recoveryJwt = token([{ method, timestamp: 1 }]);
+      let updatedPassword;
+      const requests = mockFetch({
+        session: authSession(recoveryJwt),
+        onUpdate: (body) => { updatedPassword = body.password; },
+      });
+      const response = await verifyReset(new Request("https://web.test/api/auth/password-reset/verify", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token_hash: "t".repeat(50), type: "recovery" }),
+      }));
+      assert.equal(response.status, 200);
+      assert.equal((await response.json()).recovery_access_token, recoveryJwt);
+      const verify = requests.find(({ url }) => url.pathname === "/auth/v1/verify");
+      assert.ok(verify);
+      assert.equal(JSON.parse(verify.init.body).type, "recovery");
+      assert.equal(JSON.parse(verify.init.body).token_hash, "t".repeat(50));
+
+      const completeResponse = await completeReset(new Request("https://web.test/api/auth/password-reset/complete", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recovery_access_token: recoveryJwt, password: "Example1!" }),
+      }));
+      assert.equal(completeResponse.status, 200);
+      assert.equal(updatedPassword, "Example1!");
+    }
   });
 
-  it("rejects invalid, expired, or already-consumed OTPs", async () => {
+  it("rejects malformed tokens and wrong OTP types before contacting Supabase", async () => {
     configure();
-    const requests = mockFetch({ userStatus: 401 });
-    const response = await verifyReset(new Request("https://web.test/api/auth/password-reset/verify", {
+    const requests = mockFetch();
+    const wrongType = await verifyReset(new Request("https://web.test/api/auth/password-reset/verify", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token_hash: "t".repeat(50), type: "email" }),
+    }));
+    assert.equal(wrongType.status, 400);
+    assert.equal((await wrongType.json()).error.code, "wrong_otp_type");
+
+    const malformed = await verifyReset(new Request("https://web.test/api/auth/password-reset/verify", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token_hash: "bad token with spaces " + "t".repeat(25) }),
+    }));
+    assert.equal(malformed.status, 400);
+    assert.equal((await malformed.json()).error.code, "malformed_recovery_token");
+    assert.equal(requests.length, 0);
+  });
+
+  it("distinguishes expired, already-used, invalid, missing-session, and Supabase config failures", async () => {
+    configure();
+    const expired = await (async () => {
+      mockFetch({ verifyError: { status: 403, body: { code: "otp_expired", message: "Email link is invalid or has expired" } } });
+      return verifyReset(new Request("https://web.test/api/auth/password-reset/verify", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token_hash: "t".repeat(50) }),
+      }));
+    })();
+    assert.equal(expired.status, 400);
+    assert.equal((await expired.json()).error.code, "recovery_token_expired_or_used");
+
+    // Simulate an already-used token: first verify succeeds, second verify fails with otp_expired.
+    let used = false;
+    globalThis.fetch = async (input, init = {}) => {
+      const url = new URL(typeof input === "string" ? input : input.url);
+      if (url.pathname === "/auth/v1/verify") {
+        if (used) return Response.json({ code: "otp_expired", message: "One-time token not found" }, { status: 403 });
+        used = true;
+        return Response.json(authSession(token([{ method: "otp", timestamp: 1 }])));
+      }
+      if (url.pathname === "/auth/v1/user") return userResponse(200);
+      if (url.pathname === "/rest/v1/profiles") return Response.json({ role: "student" });
+      throw new Error(`Unexpected request: ${init.method ?? "GET"} ${url.pathname}`);
+    };
+    const firstUse = await verifyReset(new Request("https://web.test/api/auth/password-reset/verify", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token_hash: "u".repeat(50) }),
+    }));
+    const secondUse = await verifyReset(new Request("https://web.test/api/auth/password-reset/verify", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token_hash: "u".repeat(50) }),
+    }));
+    assert.equal(firstUse.status, 200);
+    assert.equal(secondUse.status, 400);
+    assert.equal((await secondUse.json()).error.code, "recovery_token_expired_or_used");
+
+    mockFetch({ verifyError: { status: 422, body: { code: "otp_disabled", message: "Invalid OTP" } } });
+    const invalidToken = await verifyReset(new Request("https://web.test/api/auth/password-reset/verify", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token_hash: "t".repeat(50) }),
     }));
-    assert.equal(response.status, 400);
-    assert.equal(requests.filter(({ url }) => url.pathname === "/auth/v1/verify").length, 1);
+    assert.equal(invalidToken.status, 400);
+    assert.equal((await invalidToken.json()).error.code, "invalid_recovery_token");
+
+    mockFetch({ session: { access_token: null, user: { id: "student-123" } } });
+    const missingSession = await verifyReset(new Request("https://web.test/api/auth/password-reset/verify", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token_hash: "t".repeat(50) }),
+    }));
+    assert.equal(missingSession.status, 400);
+    assert.equal((await missingSession.json()).error.code, "missing_recovery_session");
+
+    mockFetch({ session: authSession(token([{ method: "otp", timestamp: 1 }])), getUserId: "different-user" });
+    const mismatchedUser = await verifyReset(new Request("https://web.test/api/auth/password-reset/verify", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token_hash: "t".repeat(50) }),
+    }));
+    assert.equal(mismatchedUser.status, 400);
+    assert.equal((await mismatchedUser.json()).error.code, "invalid_recovery_session");
+
+    mockFetch({ verifyError: { status: 401, body: { message: "Invalid API key" } } });
+    const configMismatch = await verifyReset(new Request("https://web.test/api/auth/password-reset/verify", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token_hash: "t".repeat(50) }),
+    }));
+    assert.equal(configMismatch.status, 503);
+    assert.equal((await configMismatch.json()).error.code, "supabase_config_mismatch");
   });
 
   it("rejects a valid ordinary student session as recovery authorization", async () => {
@@ -197,6 +302,7 @@ describe("Flutter student password recovery API", () => {
       body: JSON.stringify({ token_hash: "t".repeat(50) }),
     }));
     assert.equal(response.status, 400);
+    assert.equal((await response.json()).error.code, "invalid_recovery_amr");
     assert.equal(requests.some(({ url }) => url.pathname === "/rest/v1/profiles"), false);
   });
 
