@@ -5,6 +5,7 @@ import { POST as requestReset } from "../../src/app/api/auth/password-reset/rout
 import { POST as verifyReset } from "../../src/app/api/auth/password-reset/verify/route.ts";
 import { POST as completeReset } from "../../src/app/api/auth/password-reset/complete/route.ts";
 import { GET as recoveryBridge } from "../../src/app/auth/recovery/route.ts";
+import { GET as confirmBridge } from "../../src/app/auth/confirm/route.ts";
 
 const originalFetch = globalThis.fetch;
 const originalUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -59,6 +60,7 @@ function mockFetch({
   role = "student",
   userStatus = 200,
   verifyError = null,
+  updateError = null,
   session = authSession(),
   getUserId = "student-123",
   onUpdate = () => {},
@@ -86,6 +88,12 @@ function mockFetch({
     }
     if (url.pathname === "/auth/v1/user" && init.method === "PUT") {
       onUpdate(JSON.parse(init.body));
+      if (updateError) {
+        return Response.json(updateError.body, {
+          status: updateError.status,
+          headers: updateError.headers ?? {},
+        });
+      }
       return Response.json({ id: "student-123" });
     }
     throw new Error(`Unexpected mocked request: ${init.method ?? "GET"} ${url.pathname}`);
@@ -259,7 +267,7 @@ describe("Flutter student password recovery API", () => {
     }));
     assert.equal(firstUse.status, 200);
     assert.equal(secondUse.status, 400);
-    assert.equal((await secondUse.json()).error.code, "recovery_token_expired_or_used");
+    assert.equal((await secondUse.json()).error.code, "recovery_token_already_used");
 
     mockFetch({ verifyError: { status: 422, body: { code: "otp_disabled", message: "Invalid OTP" } } });
     const invalidToken = await verifyReset(new Request("https://web.test/api/auth/password-reset/verify", {
@@ -354,15 +362,89 @@ describe("Flutter student password recovery API", () => {
   it("rejects passwords outside the shared policy before reaching Auth", async () => {
     configure();
     const requests = mockFetch();
-    const response = await completeReset(new Request("https://web.test/api/auth/password-reset/complete", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ recovery_access_token: token(), password: "weak" }),
-    }));
-    assert.equal(response.status, 400);
+    for (const badPassword of ["weak", "1234567!", "Abcdefg!", "Abcdefg1"]) {
+      const response = await completeReset(new Request("https://web.test/api/auth/password-reset/complete", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recovery_access_token: token(), password: badPassword }),
+      }));
+      assert.equal(response.status, 400);
+      assert.equal((await response.json()).error.code, "weak_password");
+    }
     assert.equal(requests.length, 0);
   });
 
-  it("bridges valid recovery links to Android without consuming the OTP on GET", async () => {
+  it("maps Supabase same_password, weak_password, expired session, rate limit, and 5xx errors", async () => {
+    configure();
+
+    mockFetch({
+      updateError: {
+        status: 422,
+        body: { code: 422, error_code: "same_password", msg: "New password should be different from the old password." },
+      },
+    });
+    const samePassword = await completeReset(new Request("https://web.test/api/auth/password-reset/complete", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ recovery_access_token: token(), password: "Example1!" }),
+    }));
+    assert.equal(samePassword.status, 400);
+    const sameJson = await samePassword.json();
+    assert.equal(sameJson.error.code, "same_password");
+    assert.match(sameJson.error.message, /cannot reuse your current password/i);
+
+    mockFetch({
+      updateError: {
+        status: 422,
+        body: { error_code: "weak_password", msg: "Password is too weak" },
+      },
+    });
+    const weakServer = await completeReset(new Request("https://web.test/api/auth/password-reset/complete", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ recovery_access_token: token(), password: "Example1!" }),
+    }));
+    assert.equal(weakServer.status, 400);
+    assert.equal((await weakServer.json()).error.code, "weak_password");
+
+    mockFetch({
+      updateError: {
+        status: 401,
+        body: { error_code: "session_not_found", msg: "Session missing" },
+      },
+    });
+    const expiredSession = await completeReset(new Request("https://web.test/api/auth/password-reset/complete", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ recovery_access_token: token(), password: "Example1!" }),
+    }));
+    assert.equal(expiredSession.status, 400);
+    assert.equal((await expiredSession.json()).error.code, "invalid_recovery_session");
+
+    mockFetch({
+      updateError: {
+        status: 429,
+        body: { error_code: "over_request_rate_limit", msg: "Rate limit" },
+      },
+    });
+    const rateLimited = await completeReset(new Request("https://web.test/api/auth/password-reset/complete", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ recovery_access_token: token(), password: "Example1!" }),
+    }));
+    assert.equal(rateLimited.status, 429);
+    assert.equal((await rateLimited.json()).error.code, "rate_limited");
+
+    mockFetch({
+      updateError: {
+        status: 503,
+        body: { msg: "Upstream failure" },
+      },
+    });
+    const serverDown = await completeReset(new Request("https://web.test/api/auth/password-reset/complete", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ recovery_access_token: token(), password: "Example1!" }),
+    }));
+    assert.equal(serverDown.status, 503);
+    assert.equal((await serverDown.json()).error.code, "unavailable");
+  });
+
+  it("bridges valid recovery links to Android without consuming the OTP on GET and supports Amharic", async () => {
     const requests = mockFetch();
     const dummyToken = "pkce_dummy_token_hash_0123456789abcdef+test";
     const response = await recoveryBridge(
@@ -377,6 +459,27 @@ describe("Flutter student password recovery API", () => {
     const html = await response.text();
     assert.doesNotMatch(html, /ZgotmplZ/);
     assert.ok(html.includes(`href="com.example.eduethiopia://auth/recovery?token_hash=${encodeURIComponent(dummyToken)}&amp;type=recovery"`));
+    assert.ok(html.includes('id="langToggle"'));
+
+    const amResponse = await recoveryBridge(
+      new Request(`https://eduethiopia.sinejhon.studio/auth/recovery?token_hash=${encodeURIComponent(dummyToken)}&type=recovery&lang=am`),
+    );
+    const amHtml = await amResponse.text();
+    assert.ok(amHtml.includes('<html lang="am">'));
+    assert.ok(amHtml.includes("የEdu Ethiopia መተግበሪያን ክፈት"));
+    assert.ok(amHtml.includes(`href="com.example.eduethiopia://auth/recovery?token_hash=${encodeURIComponent(dummyToken)}&amp;type=recovery"`));
+  });
+
+  it("supports Amharic on the confirmation bridge without altering deep links", async () => {
+    const dummyToken = "pkce_dummy_confirm_hash_0123456789abcdef";
+    const response = await confirmBridge(
+      new Request(`https://eduethiopia.sinejhon.studio/auth/confirm?token_hash=${dummyToken}&lang=am`),
+    );
+    assert.equal(response.status, 200);
+    const html = await response.text();
+    assert.ok(html.includes('<html lang="am">'));
+    assert.ok(html.includes("የኢሜይል አድራሻዎን ያረጋግጡ"));
+    assert.ok(html.includes(`href="com.example.eduethiopia://auth/confirm?token_hash=${encodeURIComponent(dummyToken)}&amp;type=email"`));
   });
 
   it("rejects malformed, wrong-type, or error recovery bridge queries safely", async () => {
@@ -396,8 +499,8 @@ describe("Flutter student password recovery API", () => {
   });
 });
 
-describe("Supabase recovery email template", () => {
-  it("renders HTTPS student links with no ZgotmplZ and preserves admin PKCE links", async () => {
+describe("Supabase email templates", () => {
+  it("renders bilingual HTTPS recovery links with no ZgotmplZ and preserves admin PKCE links", async () => {
     const templateHtml = await readFile(new URL("../../supabase/templates/recovery.html", import.meta.url), "utf8");
     const dummyToken = "pkce_dummy_recovery_hash_1234567890abcdef";
     const confirmationUrl = "https://fqlzpnxqbubeztkiphkd.supabase.co/auth/v1/verify?token=pkce_admin&amp;type=recovery&amp;redirect_to=https%3A%2F%2Feduethiopia.sinejhon.studio%2Fauth%2Fcallback%3Fnext%3D%252Freset-password";
@@ -413,6 +516,7 @@ describe("Supabase recovery email template", () => {
         ConfirmationURL: confirmationUrl,
       });
       assert.doesNotMatch(rendered, /ZgotmplZ/);
+      assert.ok(rendered.includes("የይለፍ ቃልዎን ዳግም ያዘጋጁ"));
       const expectedBase = redirectTo === "http://localhost:3000/auth/recovery"
         ? "http://localhost:3000/auth/recovery"
         : "https://eduethiopia.sinejhon.studio/auth/recovery";
@@ -431,5 +535,24 @@ describe("Supabase recovery email template", () => {
     assert.doesNotMatch(adminRendered, /ZgotmplZ/);
     const adminHrefs = [...adminRendered.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
     assert.deepEqual(adminHrefs, [confirmationUrl, confirmationUrl]);
+  });
+
+  it("renders bilingual confirmation links cleanly without ZgotmplZ", async () => {
+    const templateHtml = await readFile(new URL("../../supabase/templates/confirmation.html", import.meta.url), "utf8");
+    const dummyToken = "pkce_dummy_confirm_hash_1234567890abcdef";
+    const confirmationUrl = "https://fqlzpnxqbubeztkiphkd.supabase.co/auth/v1/verify?token=pkce_confirm&amp;type=email";
+    const expr = /\{\{\s*if eq \.RedirectTo "com\.example\.eduethiopia:\/\/auth\/confirm"\s*\}\}([\s\S]*?)\{\{\s*else if or \(eq \.RedirectTo "https:\/\/eduethiopia\.sinejhon\.studio\/auth\/confirm"\) \(eq \.RedirectTo "http:\/\/localhost:3000\/auth\/confirm"\)\s*\}\}([\s\S]*?)\{\{\s*else\s*\}\}([\s\S]*?)\{\{\s*end\s*\}\}/g;
+
+    const rendered = templateHtml.replace(expr, (_m, _b1, b2) =>
+      b2
+        .replaceAll("{{ .RedirectTo }}", "https://eduethiopia.sinejhon.studio/auth/confirm")
+        .replaceAll("{{ .TokenHash }}", encodeURIComponent(dummyToken))
+        .replaceAll("{{ .ConfirmationURL }}", confirmationUrl),
+    );
+    assert.doesNotMatch(rendered, /ZgotmplZ/);
+    assert.ok(rendered.includes("የኢሜይል አድራሻዎን ያረጋግጡ"));
+    const expectedHref = `https://eduethiopia.sinejhon.studio/auth/confirm?token_hash=${encodeURIComponent(dummyToken)}&amp;type=email`;
+    const hrefs = [...rendered.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+    assert.deepEqual(hrefs, [expectedHref, expectedHref]);
   });
 });

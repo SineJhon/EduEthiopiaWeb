@@ -8,5 +8,14 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       ? "Administrator access is required for the management console."
       : "";
   const next = typeof params.next === "string" ? params.next : "/admin";
-  return <AuthPanel eyebrow="Administrator access" title="Sign in to the management console." description="Use an administrator account to manage EduEthiopia." note="Student sign-in is available only in the EduEthiopia Android app."><LoginForm initialMessage={message} next={next} /></AuthPanel>;
+  return (
+    <AuthPanel
+      eyebrow={{ en: "Administrator access", am: "የአስተዳዳሪ መዳረሻ" }}
+      title={{ en: "Sign in to the management console.", am: "ወደ አስተዳደር ኮንሶሉ ይግቡ።" }}
+      description={{ en: "Use an administrator account to manage EduEthiopia.", am: "EduEthiopiaን ለማስተዳደር የአስተዳዳሪ መለያ ይጠቀሙ።" }}
+      note={{ en: "Student sign-in is available only in the EduEthiopia Android app.", am: "የተማሪ መግቢያ የሚገኘው በEduEthiopia Android መተግበሪያ ውስጥ ብቻ ነው።" }}
+    >
+      <LoginForm initialMessage={message} next={next} />
+    </AuthPanel>
+  );
 }

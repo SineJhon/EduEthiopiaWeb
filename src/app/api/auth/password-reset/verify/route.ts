@@ -53,7 +53,8 @@ export async function POST(request: Request) {
     });
     const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: "recovery" });
     if (error) {
-      const supabaseCode = (error as { code?: string }).code ?? null;
+      const rawError = error as { code?: string; error_code?: string; status?: number; message: string };
+      const supabaseCode = rawError.code ?? rawError.error_code ?? null;
       const supabaseStatus = error.status ?? null;
       const msgLower = error.message.toLowerCase();
       if (supabaseStatus === 429 || supabaseCode === "over_request_rate_limit") {
@@ -64,8 +65,14 @@ export async function POST(request: Request) {
         logVerifyFailure("verify_otp", "supabase_config_mismatch", { supabaseCode, supabaseStatus });
         return jsonError("supabase_config_mismatch", "Password recovery is temporarily unavailable.", 503);
       }
-      const isExpiredOrUsed = supabaseCode === "otp_expired" || msgLower.includes("expired") || msgLower.includes("not found");
-      const code = isExpiredOrUsed ? "recovery_token_expired_or_used" : "invalid_recovery_token";
+      let code = "invalid_recovery_token";
+      if (msgLower.includes("not found") || msgLower.includes("already")) {
+        code = "recovery_token_already_used";
+      } else if (supabaseCode === "otp_expired" && msgLower.includes("expired") && !msgLower.includes("invalid")) {
+        code = "recovery_token_expired";
+      } else if (supabaseCode === "otp_expired" || msgLower.includes("expired")) {
+        code = "recovery_token_expired_or_used";
+      }
       logVerifyFailure("verify_otp", code, { supabaseCode, supabaseStatus });
       return jsonError(code, "The recovery link is invalid or expired.", 400);
     }
