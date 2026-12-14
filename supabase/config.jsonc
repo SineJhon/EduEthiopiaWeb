@@ -1,4 +1,4 @@
-﻿{
+{
   "$schema": "https://supabase.com/schemas/config/v1.json",
   // For detailed configuration reference documentation, visit:
   // https://supabase.com/docs/guides/local-development/cli/config
@@ -198,6 +198,8 @@
       "http://localhost:3000/auth/callback?next=%2Freset-password",
       "https://eduethiopia.sinejhon.studio/auth/confirm",
       "http://localhost:3000/auth/confirm",
+      "https://eduethiopia.sinejhon.studio/auth/recovery",
+      "http://localhost:3000/auth/recovery",
       "https://edu-ethiopia-web-sinejhons-projects.vercel.app/",
       "https://edu-ethiopia-web-sinejhons-projects.vercel.app/**",
       "https://edu-*-ethiopia-web-sinejhons-projects.vercel.app",

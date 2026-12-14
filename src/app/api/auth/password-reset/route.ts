@@ -5,6 +5,11 @@ const validation = (message: string, status = 400) => Response.json(
   { status, headers: { "Cache-Control": "no-store" } },
 );
 
+function recoveryRedirect() {
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://eduethiopia.sinejhon.studio";
+  return new URL("/auth/recovery", siteUrl).toString();
+}
+
 export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => null) as Record<string, unknown> | null;
@@ -15,9 +20,9 @@ export async function POST(request: Request) {
     if (!url || !key) {
       return validation("Password recovery is temporarily unavailable.", 503);
     }
-    // Student recovery is a native, one-time token-hash flow. The email
-    // template uses .RedirectTo and .TokenHash to link here without hitting
-    // Supabase's consuming /verify URL when mail scanners inspect the message.
+    // Student recovery routes through an HTTPS bridge (/auth/recovery) in the
+    // email template so Go html/template never rejects a custom scheme with
+    // ZgotmplZ and mail scanners cannot consume the OTP before the app runs.
     const supabase = createSupabaseClient(url, key, {
       auth: {
         persistSession: false,
@@ -25,7 +30,7 @@ export async function POST(request: Request) {
         detectSessionInUrl: false,
       },
     });
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: "com.example.eduethiopia://auth/recovery" });
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: recoveryRedirect() });
     if (error) {
       return Response.json(
         { error: { code: "unavailable", message: "Password recovery is temporarily unavailable. Please try again later." } },

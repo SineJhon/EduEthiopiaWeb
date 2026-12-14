@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { afterEach, describe, it } from "node:test";
 import { POST as requestReset } from "../../src/app/api/auth/password-reset/route.ts";
 import { POST as verifyReset } from "../../src/app/api/auth/password-reset/verify/route.ts";
 import { POST as completeReset } from "../../src/app/api/auth/password-reset/complete/route.ts";
+import { GET as recoveryBridge } from "../../src/app/auth/recovery/route.ts";
 
 const originalFetch = globalThis.fetch;
 const originalUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const originalKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const originalSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
 const fakeUrl = "https://supabase.test";
 const fakeKey = "test-publishable-key";
 
@@ -83,11 +86,55 @@ afterEach(() => {
   else process.env.NEXT_PUBLIC_SUPABASE_URL = originalUrl;
   if (originalKey === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   else process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = originalKey;
+  if (originalSiteUrl === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
+  else process.env.NEXT_PUBLIC_SITE_URL = originalSiteUrl;
 });
 
+function isGoHtmlTemplateSafeUrl(url) {
+  const colon = url.indexOf(":");
+  if (colon >= 0 && !url.slice(0, colon).includes("/")) {
+    const scheme = url.slice(0, colon).toLowerCase();
+    return scheme === "http" || scheme === "https" || scheme === "mailto";
+  }
+  return true;
+}
+
+function renderRecoveryTemplate(templateHtml, vars) {
+  const expr = /\{\{\s*if eq \.RedirectTo "com\.example\.eduethiopia:\/\/auth\/recovery"\s*\}\}([\s\S]*?)\{\{\s*else if or \(eq \.RedirectTo "https:\/\/eduethiopia\.sinejhon\.studio\/auth\/recovery"\) \(eq \.RedirectTo "http:\/\/localhost:3000\/auth\/recovery"\)\s*\}\}([\s\S]*?)\{\{\s*else\s*\}\}([\s\S]*?)\{\{\s*end\s*\}\}/g;
+  const interpolate = (branch, { inHref }) => {
+    let out = branch
+      .replaceAll("{{ .RedirectTo }}", vars.RedirectTo)
+      .replaceAll("{{ .TokenHash }}", encodeURIComponent(vars.TokenHash))
+      .replaceAll("{{ .ConfirmationURL }}", vars.ConfirmationURL);
+    if (inHref && !isGoHtmlTemplateSafeUrl(out)) {
+      return "#ZgotmplZ";
+    }
+    return out;
+  };
+  return templateHtml
+    .replace(/href="([^"]*)"/g, (_, rawHref) => {
+      const renderedHref = rawHref.replace(expr, (_m, b1, b2, b3) => {
+        if (vars.RedirectTo === "com.example.eduethiopia://auth/recovery") return interpolate(b1, { inHref: true });
+        if (vars.RedirectTo === "https://eduethiopia.sinejhon.studio/auth/recovery" || vars.RedirectTo === "http://localhost:3000/auth/recovery") {
+          return interpolate(b2, { inHref: true });
+        }
+        return interpolate(b3, { inHref: true });
+      });
+      return `href="${renderedHref}"`;
+    })
+    .replace(expr, (_m, b1, b2, b3) => {
+      if (vars.RedirectTo === "com.example.eduethiopia://auth/recovery") return interpolate(b1, { inHref: false });
+      if (vars.RedirectTo === "https://eduethiopia.sinejhon.studio/auth/recovery" || vars.RedirectTo === "http://localhost:3000/auth/recovery") {
+        return interpolate(b2, { inHref: false });
+      }
+      return interpolate(b3, { inHref: false });
+    });
+}
+
 describe("Flutter student password recovery API", () => {
-  it("requests a reset with the Android callback and a generic response", async () => {
+  it("requests a reset with the HTTPS recovery bridge and a generic response", async () => {
     configure();
+    process.env.NEXT_PUBLIC_SITE_URL = "https://eduethiopia.sinejhon.studio";
     const requests = mockFetch();
     const response = await requestReset(new Request("https://web.test/api/auth/password-reset", {
       method: "POST",
@@ -100,7 +147,7 @@ describe("Flutter student password recovery API", () => {
     assert.equal(response.headers.get("Cache-Control"), "no-store");
     assert.equal(requests.length, 1);
     assert.equal(requests[0].url.pathname, "/auth/v1/recover");
-    assert.equal(requests[0].url.searchParams.get("redirect_to"), "com.example.eduethiopia://auth/recovery");
+    assert.equal(requests[0].url.searchParams.get("redirect_to"), "https://eduethiopia.sinejhon.studio/auth/recovery");
     assert.equal(JSON.parse(requests[0].init.body).email, "student@example.edu");
     assert.equal(requests[0].url.searchParams.has("code_challenge"), false);
   });
@@ -207,5 +254,76 @@ describe("Flutter student password recovery API", () => {
     }));
     assert.equal(response.status, 400);
     assert.equal(requests.length, 0);
+  });
+
+  it("bridges valid recovery links to Android without consuming the OTP on GET", async () => {
+    const requests = mockFetch();
+    const dummyToken = "pkce_dummy_token_hash_0123456789abcdef+test";
+    const response = await recoveryBridge(
+      new Request(`https://eduethiopia.sinejhon.studio/auth/recovery?token_hash=${encodeURIComponent(dummyToken)}&type=recovery`),
+    );
+
+    assert.equal(response.status, 200);
+    assert.equal(requests.length, 0);
+    assert.equal(response.headers.get("Cache-Control"), "no-store, max-age=0");
+    assert.equal(response.headers.get("Referrer-Policy"), "no-referrer");
+    assert.equal(response.headers.get("X-Content-Type-Options"), "nosniff");
+    const html = await response.text();
+    assert.doesNotMatch(html, /ZgotmplZ/);
+    assert.ok(html.includes(`href="com.example.eduethiopia://auth/recovery?token_hash=${encodeURIComponent(dummyToken)}&amp;type=recovery"`));
+  });
+
+  it("rejects malformed, wrong-type, or error recovery bridge queries safely", async () => {
+    const cases = [
+      "https://eduethiopia.sinejhon.studio/auth/recovery",
+      `https://eduethiopia.sinejhon.studio/auth/recovery?token_hash=${"a".repeat(40)}&type=email`,
+      `https://eduethiopia.sinejhon.studio/auth/recovery?token_hash=${"a".repeat(40)}&type=recovery&error=access_denied`,
+      "https://eduethiopia.sinejhon.studio/auth/recovery?token_hash=short&type=recovery",
+    ];
+    for (const url of cases) {
+      const response = await recoveryBridge(new Request(url));
+      assert.equal(response.status, 200);
+      const html = await response.text();
+      assert.doesNotMatch(html, /com\.example\.eduethiopia:\/\//);
+      assert.match(html, /Invalid or expired recovery link/);
+    }
+  });
+});
+
+describe("Supabase recovery email template", () => {
+  it("renders HTTPS student links with no ZgotmplZ and preserves admin PKCE links", async () => {
+    const templateHtml = await readFile(new URL("../../supabase/templates/recovery.html", import.meta.url), "utf8");
+    const dummyToken = "pkce_dummy_recovery_hash_1234567890abcdef";
+    const confirmationUrl = "https://fqlzpnxqbubeztkiphkd.supabase.co/auth/v1/verify?token=pkce_admin&amp;type=recovery&amp;redirect_to=https%3A%2F%2Feduethiopia.sinejhon.studio%2Fauth%2Fcallback%3Fnext%3D%252Freset-password";
+
+    for (const redirectTo of [
+      "https://eduethiopia.sinejhon.studio/auth/recovery",
+      "http://localhost:3000/auth/recovery",
+      "com.example.eduethiopia://auth/recovery",
+    ]) {
+      const rendered = renderRecoveryTemplate(templateHtml, {
+        RedirectTo: redirectTo,
+        TokenHash: dummyToken,
+        ConfirmationURL: confirmationUrl,
+      });
+      assert.doesNotMatch(rendered, /ZgotmplZ/);
+      const expectedBase = redirectTo === "http://localhost:3000/auth/recovery"
+        ? "http://localhost:3000/auth/recovery"
+        : "https://eduethiopia.sinejhon.studio/auth/recovery";
+      const expectedHref = `${expectedBase}?token_hash=${encodeURIComponent(dummyToken)}&amp;type=recovery`;
+      const hrefs = [...rendered.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+      assert.equal(hrefs.length, 2);
+      assert.deepEqual(hrefs, [expectedHref, expectedHref]);
+      assert.ok(rendered.includes(`>${expectedHref}</a>`));
+    }
+
+    const adminRendered = renderRecoveryTemplate(templateHtml, {
+      RedirectTo: "https://eduethiopia.sinejhon.studio/auth/callback?next=%2Freset-password",
+      TokenHash: dummyToken,
+      ConfirmationURL: confirmationUrl,
+    });
+    assert.doesNotMatch(adminRendered, /ZgotmplZ/);
+    const adminHrefs = [...adminRendered.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+    assert.deepEqual(adminHrefs, [confirmationUrl, confirmationUrl]);
   });
 });
