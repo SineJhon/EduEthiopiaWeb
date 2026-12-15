@@ -1,21 +1,24 @@
-import { AuthPanel } from "@/components/auth-panel";
-import { LoginForm } from "@/components/auth/login-form";
-export default async function LoginPage({ searchParams }: PageProps<"/login">) {
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+import { AdminAuthExperience } from "@/components/auth/admin-auth-experience";
+import { AuthLoading } from "@/components/auth/auth-loading";
+import { AdminAuthorizationError, requireAdmin } from "@/lib/auth/admin";
+import { I18nProvider } from "@/lib/i18n/provider";
+
+export default function LoginPage({ searchParams }: PageProps<"/login">) {
+  return <Suspense fallback={<AuthLoading/>}><LoginContent searchParams={searchParams}/></Suspense>;
+}
+
+async function LoginContent({ searchParams }: Pick<PageProps<"/login">, "searchParams">) {
   const params = await searchParams;
-  const message = params.error === "auth_callback"
-    ? "That recovery link is invalid or expired. Request a new administrator link."
-    : params.error === "admin_required"
-      ? "Administrator access is required for the management console."
-      : "";
+  if (params.error === "admin_required") redirect("/login?error=auth_callback");
   const next = typeof params.next === "string" ? params.next : "/admin";
-  return (
-    <AuthPanel
-      eyebrow={{ en: "Administrator access", am: "የአስተዳዳሪ መዳረሻ" }}
-      title={{ en: "Sign in to the management console.", am: "ወደ አስተዳደር ኮንሶሉ ይግቡ።" }}
-      description={{ en: "Use an administrator account to manage EduEthiopia.", am: "EduEthiopiaን ለማስተዳደር የአስተዳዳሪ መለያ ይጠቀሙ።" }}
-      note={{ en: "Student sign-in is available only in the EduEthiopia Android app.", am: "የተማሪ መግቢያ የሚገኘው በEduEthiopia Android መተግበሪያ ውስጥ ብቻ ነው።" }}
-    >
-      <LoginForm initialMessage={message} next={next} />
-    </AuthPanel>
-  );
+  const destination = next === "/admin" || next.startsWith("/admin/") ? next : "/admin";
+  try {
+    await requireAdmin();
+    redirect(destination);
+  } catch (error) {
+    if (!(error instanceof AdminAuthorizationError)) throw error;
+  }
+  return <I18nProvider><AdminAuthExperience next={next} initialView={params.view === "forgot" ? "forgot" : "signin"} callbackError={params.error === "auth_callback"} /></I18nProvider>;
 }

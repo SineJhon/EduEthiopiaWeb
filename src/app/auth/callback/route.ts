@@ -32,5 +32,16 @@ export async function GET(request: NextRequest) {
     await supabase.auth.signOut();
     return NextResponse.redirect(new URL("/register?confirmed=1", origin));
   }
-  return NextResponse.redirect(adminDestination(origin.searchParams.get("next"), origin));
+  const destination = adminDestination(origin.searchParams.get("next"), origin);
+  const response = NextResponse.redirect(destination);
+  if (destination.pathname === "/reset-password") {
+    response.cookies.set("edu_admin_recovery", "1", {
+      httpOnly: true,
+      maxAge: 60 * 60,
+      path: "/reset-password",
+      sameSite: "lax",
+      secure: origin.protocol === "https:",
+    });
+  }
+  return response;
 }

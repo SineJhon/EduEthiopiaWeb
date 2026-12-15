@@ -1,0 +1,8 @@
+const en = {
+  admin: "Admin console", slogan: "Prepare for the department you want.", pitch: "Manage units, exam questions and students for every university from one place.", loading: "Loading",
+  siT: "Welcome back", siL: "Sign in to your admin account to continue.", email: "Email", pw: "Password", show: "Show", hide: "Hide", rem: "Keep me signed in", forgot: "Forgot password?", signin: "Sign in", caps: "Caps Lock is on", secure: "Admin accounts are created by the owner only.",
+  eEmail: "Enter a valid email address.", ePw: "Enter your password.", rfT: "Reset your password", rfL: "Enter your email and we’ll send you a reset link.", send: "Send reset link", back: "Back to sign in", sentT: "Check your email", sentP: "We sent a reset link. It stays valid for 1 hour.",
+  rsT: "Create a new password", rsL: "Choose a strong password for your account.", npw: "New password", pw2: "Confirm password", save: "Save password", ePw2: "Passwords don’t match.", doneT: "Password updated", doneP: "You can now sign in with your new password.", toSi: "Go to sign in", hint: "Use 8+ characters with letters, numbers and a symbol.", lv: ["Too short", "Weak", "Okay", "Good", "Strong"], welcome: "Signed in. Opening the dashboard…", noAdmin: "This account doesn’t have admin access.", invalid: "This reset link is invalid or expired.", newLink: "Send a new link", network: "A network error occurred. Check your connection and try again.", rate: "Too many attempts. Please wait a moment and try again.", invalidLogin: "Email or password is incorrect.", language: "Language", theme: "Toggle theme", sent: "Your request has been received. If an account matches this email, a reset link will arrive shortly.",
+} as const;
+
+export default en;
