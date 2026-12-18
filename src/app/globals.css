@@ -67,6 +67,7 @@ body { min-height: 100vh; background: var(--canvas); color: var(--ink); font-fam
 .site-state-eyebrow { display: flex; align-items: center; justify-content: center; gap: 7px; margin: 0 0 12px; color: var(--brand-700); font-size: 11px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
 .site-state-card h1 { max-width: 460px; margin: 0 auto; color: var(--ink); font-family: var(--font-brand), Arial, sans-serif; font-size: clamp(28px, 5vw, 42px); font-weight: 800; letter-spacing: -.045em; line-height: 1.08; }
 .site-state-copy { max-width: 410px; margin: 14px auto 0; color: var(--muted); font-size: 14px; line-height: 1.75; }
+.site-state-reference { margin: 18px 0 0; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
 .site-state-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 11px; margin-top: 28px; }
 .site-state-primary,
 .site-state-secondary { display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: 9px; padding: 0 18px; border: 1px solid transparent; border-radius: 14px; font: inherit; font-size: 13px; font-weight: 750; text-decoration: none; cursor: pointer; transition: transform .18s, background-color .18s, box-shadow .18s; }

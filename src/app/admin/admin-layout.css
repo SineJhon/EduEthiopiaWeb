@@ -1317,6 +1317,11 @@ html[data-admin-theme="dark"] .admin-stat-icon-burgundy { background: #35111a; c
   color: var(--admin-muted);
 }
 
+.admin-student-error .admin-student-error-reference {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
 .admin-student-error button {
   margin-top: 10px;
 }
