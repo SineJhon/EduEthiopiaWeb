@@ -20,16 +20,21 @@ export async function PATCH(request: Request) {
     const holder = String(body?.account_holder ?? "").trim();
     const identifier = String(body?.account_identifier ?? "").trim();
     const instructions = String(body?.instructions ?? "").trim();
+    const additionalInfo = String(body?.additional_info ?? "").trim();
     const active = body?.active;
+    const displayOrder = body?.display_order;
     if (!["CBE", "Telebirr"].includes(method) || typeof active !== "boolean"
-      || holder.length > 120 || identifier.length > 120 || instructions.length > 1000) {
+      || holder.length < 2 || holder.length > 120 || identifier.length < 3 || identifier.length > 120
+      || instructions.length < 3 || instructions.length > 1000 || additionalInfo.length > 500
+      || !Number.isInteger(displayOrder) || Number(displayOrder) < 0 || Number(displayOrder) > 1000
+      || body?.confirmed !== true) {
       return apiValidation("Payment method configuration is invalid.");
     }
-    const { data, error } = await platformRpc(actor.supabase).rpc("admin_update_payment_method", {
+    const { data, error } = await platformRpc(actor.supabase).rpc("admin_save_payment_method_details", {
       p_method: method, p_account_holder: holder, p_account_identifier: identifier,
-      p_instructions: instructions, p_active: active,
+      p_instructions: instructions, p_additional_info: additionalInfo, p_active: active, p_display_order: Number(displayOrder),
     });
-    if (error) return apiValidation("Complete the account details before activating this method.");
+    if (error) return apiValidation("Payment method changes could not be saved. Check the values and try again.");
     return Response.json(data);
   } catch (error) {
     return apiErrorResponse(error);

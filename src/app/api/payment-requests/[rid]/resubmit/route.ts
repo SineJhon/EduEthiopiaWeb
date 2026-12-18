@@ -12,6 +12,10 @@ export async function POST(request: Request, context: { params: Promise<{ rid: s
     actor = await apiActor(request, "student");
     const { rid } = await context.params;
     if (!uuid.test(rid)) return apiValidation("Payment request was not found.", 404);
+    const { data: current, error: currentError } = await actor.supabase
+      .from("payment_requests").select("receipt_path,status").eq("id", rid).eq("profile_id", actor.userId).maybeSingle();
+    if (currentError || !current) return apiValidation("Payment request was not found.", 404);
+    if (current.status !== "needs_info") return apiValidation("Only a request asking for more information can be resubmitted.", 409);
     const form = await request.formData();
     const reference = String(form.get("reference") ?? "").trim();
     const receipt = form.get("receipt");
@@ -32,7 +36,11 @@ export async function POST(request: Request, context: { params: Promise<{ rid: s
       return apiValidation("Only a request asking for more information can be resubmitted.", 409);
     }
     uploadedPath = undefined;
-    return Response.json(rpcObject(data));
+    const result = rpcObject(data);
+    const oldReceiptPath = typeof result.old_receipt_path === "string" ? result.old_receipt_path : current.receipt_path;
+    const { error: cleanupError } = await actor.supabase.storage.from("payment-receipts").remove([oldReceiptPath]);
+    if (cleanupError) console.error("[payment-resubmit] Previous receipt cleanup failed.");
+    return Response.json({ id: result.id, status: result.status }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     if (actor && uploadedPath) await actor.supabase.storage.from("payment-receipts").remove([uploadedPath]).catch(() => undefined);
     if (error instanceof Error && error.message.includes("file")) return apiValidation(error.message);

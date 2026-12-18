@@ -8,12 +8,12 @@ import {
   BookOpen,
   Building2,
   CreditCard,
+  Landmark,
   KeyRound,
   Settings2,
   LayoutDashboard,
   LogOut,
   Menu,
-  MessageSquare,
   Moon,
   ScrollText,
   Sun,
@@ -23,15 +23,15 @@ import {
 import { logoutAction } from "@/app/actions/auth";
 
 const navigation = [
-  { label: "Overview", href: "/admin", icon: LayoutDashboard },
-  { label: "Students", href: "/admin/students", icon: UsersRound },
-  { label: "Payments", href: "/admin/payments", icon: CreditCard },
-  { label: "Permanent access", href: "/admin/access", icon: KeyRound },
-  { label: "Educational content", href: "/admin/content", icon: BookOpen },
-  { label: "Universities", href: "/admin/universities", icon: Building2 },
-  { label: "Complaints & support", href: "/admin/support", icon: MessageSquare },
-  { label: "Audit logs", href: "/admin/audit-logs", icon: ScrollText },
-  { label: "Payment settings", href: "/admin/settings", icon: Settings2 },
+  { label: "Overview", href: "/admin", icon: LayoutDashboard, ready: true },
+  { label: "Students", href: "/admin/students", icon: UsersRound, ready: true },
+  { label: "Universities", href: "/admin/universities", icon: Building2, ready: true },
+  { label: "Payments", href: "/admin/payments", icon: CreditCard, ready: true },
+  { label: "Full access", href: "/admin/access", icon: KeyRound, ready: true },
+  { label: "Payment accounts", href: "/admin/settings", icon: Landmark, ready: true },
+  { label: "Content management", href: "/admin/content", icon: BookOpen, ready: true },
+  { label: "Audit logs", href: "/admin/audit-logs", icon: ScrollText, ready: true },
+  { label: "Administrator settings", href: "/admin/admin-settings", icon: Settings2, ready: false },
 ];
 
 function initialsFor(name: string) {
@@ -117,7 +117,7 @@ function NavigationLinks({
     <nav aria-label="Admin navigation">
       <p className="admin-nav-heading">Workspace</p>
       <ul className="admin-nav-list">
-        {navigation.map(({ label, href, icon: Icon }) => {
+        {navigation.map(({ label, href, icon: Icon, ready }) => {
           const active =
             href === "/admin"
               ? pathname === href
@@ -125,7 +125,7 @@ function NavigationLinks({
 
           return (
             <li key={href}>
-              <Link
+              {ready ? <Link
                 href={href}
                 prefetch={false}
                 onClick={onNavigate}
@@ -134,7 +134,10 @@ function NavigationLinks({
               >
                 <span className="admin-nav-icon"><Icon size={18} aria-hidden="true" /></span>
                 <span>{label}</span>
-              </Link>
+              </Link> : <span className="admin-nav-link admin-nav-link-disabled" aria-disabled="true" title="Coming in a later stage">
+                <span className="admin-nav-icon"><Icon size={18} aria-hidden="true" /></span>
+                <span>{label}</span><span className="admin-nav-soon">Later</span>
+              </span>}
             </li>
           );
         })}

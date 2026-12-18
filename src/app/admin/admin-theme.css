@@ -1,20 +1,20 @@
 .admin-shell {
-  --admin-primary: #087b50;
-  --admin-primary-dark: #075638;
-  --admin-primary-soft: #e6f2ec;
-  --admin-background: #f4f7f3;
-  --admin-sage: #dce8de;
-  --admin-surface: #ffffff;
-  --admin-surface-raised: #edf2ec;
-  --admin-text: #202b25;
-  --admin-muted: #89958e;
-  --admin-border: #d7e0d8;
-  --admin-outline: #e7ece7;
-  --admin-gold: #e7b52e;
-  --admin-burgundy: #8f263b;
-  --admin-blue: #356b9a;
-  --admin-shadow-sm: 0 2px 8px rgb(32 43 37 / 6%);
-  --admin-shadow-md: 0 12px 30px rgb(32 43 37 / 8%);
+  --admin-primary: #153d32;
+  --admin-primary-dark: #0d2923;
+  --admin-primary-soft: #e8f1e9;
+  --admin-background: #f5f2e9;
+  --admin-sage: #e5e9dc;
+  --admin-surface: #fffefa;
+  --admin-surface-raised: #f0eee5;
+  --admin-text: #153d32;
+  --admin-muted: #687168;
+  --admin-border: #dad5c5;
+  --admin-outline: #e9e4d7;
+  --admin-gold: #c5a46d;
+  --admin-burgundy: #a74743;
+  --admin-blue: #426b85;
+  --admin-shadow-sm: 0 4px 16px rgb(21 61 50 / 5%);
+  --admin-shadow-md: 0 18px 44px rgb(21 61 50 / 9%);
   --admin-space-1: 4px;
   --admin-space-2: 8px;
   --admin-space-3: 16px;
@@ -24,52 +24,31 @@
   --admin-radius-md: 16px;
   --admin-radius-lg: 20px;
   --admin-radius-xl: 28px;
-  --admin-font: Inter, "Segoe UI", system-ui, sans-serif;
+  --admin-font: var(--font-ui), var(--font-ethiopic), system-ui, sans-serif;
   min-height: 100vh;
   color: var(--admin-text);
   background: var(--admin-background);
   color-scheme: light;
   font-family: var(--admin-font);
-}
-
-@media (prefers-color-scheme: dark) {
-  html:not([data-admin-theme="light"]) .admin-shell {
-    --admin-primary: #82c99d;
-    --admin-primary-dark: #b7f2cc;
-    --admin-primary-soft: #26372c;
-    --admin-background: #171f1a;
-    --admin-sage: #222c25;
-    --admin-surface: #222c25;
-    --admin-surface-raised: #2d3831;
-    --admin-text: #e8eee9;
-    --admin-muted: #b6c1b9;
-    --admin-border: #46534a;
-    --admin-outline: #46534a;
-    --admin-gold: #f2c94c;
-    --admin-burgundy: #e58a9c;
-    --admin-blue: #9fc7f2;
-    --admin-shadow-sm: 0 2px 8px rgb(0 0 0 / 18%);
-    --admin-shadow-md: 0 12px 30px rgb(0 0 0 / 24%);
-    color-scheme: dark;
-  }
+  transition: color 240ms ease, background-color 240ms ease;
 }
 
 html[data-admin-theme="dark"] .admin-shell {
-  --admin-primary: #82c99d;
-  --admin-primary-dark: #b7f2cc;
-  --admin-primary-soft: #26372c;
-  --admin-background: #171f1a;
-  --admin-sage: #222c25;
-  --admin-surface: #222c25;
-  --admin-surface-raised: #2d3831;
-  --admin-text: #e8eee9;
-  --admin-muted: #b6c1b9;
-  --admin-border: #46534a;
-  --admin-outline: #46534a;
-  --admin-gold: #f2c94c;
-  --admin-burgundy: #e58a9c;
-  --admin-blue: #9fc7f2;
-  --admin-shadow-sm: 0 2px 8px rgb(0 0 0 / 18%);
-  --admin-shadow-md: 0 12px 30px rgb(0 0 0 / 24%);
+  --admin-primary: #2fbf8a;
+  --admin-primary-dark: #f5f2e9;
+  --admin-primary-soft: #173b31;
+  --admin-background: #081a16;
+  --admin-sage: #17352d;
+  --admin-surface: #0f2d27;
+  --admin-surface-raised: #173b31;
+  --admin-text: #f5f2e9;
+  --admin-muted: #9faa9c;
+  --admin-border: #25483f;
+  --admin-outline: #25483f;
+  --admin-gold: #c5a46d;
+  --admin-burgundy: #f08a7e;
+  --admin-blue: #a3c8df;
+  --admin-shadow-sm: 0 4px 18px rgb(0 0 0 / 15%);
+  --admin-shadow-md: 0 18px 44px rgb(0 0 0 / 24%);
   color-scheme: dark;
 }

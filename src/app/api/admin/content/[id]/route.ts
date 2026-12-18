@@ -42,6 +42,10 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       p_content_type: contentType, p_university_id: universityId,
     });
     if (error || typeof data !== "string") return apiValidation("Content could not be saved.");
+    if (typeof body?.is_free_preview === "boolean") {
+      const { error: tierError } = await platformRpc(actor.supabase).rpc("admin_set_content_access_tier", { p_content_id: id, p_is_free_preview: body.is_free_preview });
+      if (tierError) return apiValidation("Content was saved, but its access setting could not be updated.", 409);
+    }
     return Response.json({ id: data, status: "saved" });
   } catch (error) {
     return apiErrorResponse(error);

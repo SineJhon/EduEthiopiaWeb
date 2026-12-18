@@ -9,6 +9,8 @@ export type StudentRecord = {
   email: string;
   university_name: string;
   created_at: string;
+  has_access?: boolean;
+  payment_status?: string;
 };
 
 export type StudentDirectoryResult = {
@@ -21,7 +23,7 @@ export type StudentDirectoryResult = {
 type JsonObject = { [key: string]: Json | undefined };
 type StudentRpcResponse = { data: Json | null; error: { message: string } | null };
 type StudentRpcClient = {
-  rpc(name: "admin_list_students", args: { p_page: number; p_page_size: number; p_search: string | null; p_university_id: string | null }): PromiseLike<StudentRpcResponse>;
+  rpc(name: "admin_list_students_filtered", args: { p_page: number; p_page_size: number; p_search: string | null; p_university_id: string | null; p_from: string | null; p_to: string | null; p_access: string; p_payment: string }): PromiseLike<StudentRpcResponse>;
   rpc(name: "admin_get_student", args: { p_student_id: string }): PromiseLike<StudentRpcResponse>;
 };
 
@@ -52,19 +54,22 @@ function parseStudent(value: Json): StudentRecord {
     email: asText(item.email),
     university_name: asText(item.university_name),
     created_at: asText(item.created_at),
+    has_access: item.has_access === true,
+    payment_status: typeof item.payment_status === "string" ? item.payment_status : "none",
   };
 }
 
 export async function getStudentDirectory(
   supabase: AuthenticatedSupabaseClient,
-  input: { page: number; pageSize: number; search: string; universityId: string | null },
+  input: { page: number; pageSize: number; search: string; universityId: string | null; from?: string | null; to?: string | null; access?: string; payment?: string },
 ): Promise<StudentDirectoryResult> {
   const client = supabase as unknown as StudentRpcClient;
-  const { data, error } = await client.rpc("admin_list_students", {
+  const { data, error } = await client.rpc("admin_list_students_filtered", {
     p_page: input.page,
     p_page_size: input.pageSize,
     p_search: input.search || null,
     p_university_id: input.universityId,
+    p_from: input.from ?? null, p_to: input.to ?? null, p_access: input.access ?? "all", p_payment: input.payment ?? "all",
   });
 
   if (error) throw new Error("The student directory is temporarily unavailable.");

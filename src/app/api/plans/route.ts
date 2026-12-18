@@ -13,7 +13,8 @@ export async function GET() {
       const method = rpcObject(value);
       if (typeof method.method === "string" && typeof method.account_holder === "string"
         && typeof method.account_identifier === "string" && typeof method.instructions === "string") {
-        instructions.set(method.method, `${method.account_holder} · ${method.account_identifier}. ${method.instructions}`.trim());
+        const additional = typeof method.additional_info === "string" && method.additional_info.trim() ? ` ${method.additional_info.trim()}` : "";
+        instructions.set(method.method, `${method.account_holder} · ${method.account_identifier}. ${method.instructions}${additional}`.trim());
       }
     }
     return Response.json({

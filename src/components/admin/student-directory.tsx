@@ -20,11 +20,13 @@ export function StudentDirectory({
   search,
   universityId,
   universities,
+  filters,
 }: {
   directory: StudentDirectoryResult;
   search: string;
   universityId: string;
   universities: UniversityOption[];
+  filters: { from: string; to: string; access: string; payment: string };
 }) {
   const pageCount = Math.max(Math.ceil(directory.total_count / directory.page_size), 1);
   const firstResult = directory.total_count === 0 ? 0 : (directory.page - 1) * directory.page_size + 1;
@@ -57,6 +59,10 @@ export function StudentDirectory({
               {universities.map((university) => <option key={university.id} value={university.id}>{university.name}</option>)}
             </select>
           </label>
+          <label><span>Registered from</span><input type="date" name="from" defaultValue={filters.from} /></label>
+          <label><span>Registered to</span><input type="date" name="to" defaultValue={filters.to} /></label>
+          <label><span>Full access</span><select name="access" defaultValue={filters.access}><option value="all">All students</option><option value="with_access">Has access</option><option value="without_access">No access</option></select></label>
+          <label><span>Latest payment</span><select name="payment" defaultValue={filters.payment}><option value="all">Any status</option><option value="none">No request</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="needs_info">Needs information</option></select></label>
           <button className="admin-student-filter-button" type="submit">Apply filters</button>
           {(search || universityId) && <Link className="admin-student-clear-link" href="/admin/students">Clear</Link>}
         </form>
@@ -72,7 +78,7 @@ export function StudentDirectory({
             <div className="admin-student-table-wrap">
               <table className="admin-student-table">
                 <caption className="admin-visually-hidden">Registered student profiles</caption>
-                <thead><tr><th scope="col">Student</th><th scope="col">University</th><th scope="col">Registered</th><th scope="col"><span className="admin-visually-hidden">Details</span></th></tr></thead>
+                <thead><tr><th scope="col">Student</th><th scope="col">University</th><th scope="col">Registered</th><th scope="col">Access</th><th scope="col">Latest payment</th><th scope="col"><span className="admin-visually-hidden">Details</span></th></tr></thead>
                 <tbody>
                   {directory.items.map((student) => (
                     <tr key={student.id}>
@@ -82,6 +88,8 @@ export function StudentDirectory({
                       </th>
                       <td>{student.university_name}</td>
                       <td>{formatRegistrationDate(student.created_at)}</td>
+                      <td><span className={`admin-status-pill ${student.has_access ? "status-approved" : "status-archived"}`}>{student.has_access ? "Full access" : "No access"}</span></td>
+                      <td><span className={`admin-status-pill status-${student.payment_status}`}>{student.payment_status}</span></td>
                       <td><Link className="admin-student-detail-link" href={`/admin/students/${student.id}`}>View<span className="admin-visually-hidden"> {student.full_name}</span></Link></td>
                     </tr>
                   ))}
@@ -99,7 +107,7 @@ export function StudentDirectory({
           </>
         )}
       </section>
-      <p className="admin-student-privacy-note">This directory is read-only. Profile details shown here are limited to contact, university, and registration information.</p>
+      <p className="admin-student-privacy-note">Student profiles and entitlement status are shown without authentication credentials.</p>
     </main>
   );
 }

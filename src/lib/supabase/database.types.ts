@@ -9,6 +9,12 @@ export type Database = {
         Update: { id?: string; name?: string; slug?: string; active?: boolean; created_at?: string; updated_at?: string };
         Relationships: [];
       };
+      payment_requests: {
+        Row: { id: string; profile_id: string; method: "CBE" | "Telebirr"; reference: string; amount: number; currency: "ETB"; status: "pending" | "approved" | "rejected" | "needs_info"; receipt_path: string; idempotency_key: string; created_at: string; updated_at: string };
+        Insert: { id?: string; profile_id: string; method: "CBE" | "Telebirr"; reference?: string; amount?: number; currency?: "ETB"; status?: "pending" | "approved" | "rejected" | "needs_info"; receipt_path: string; idempotency_key: string; created_at?: string; updated_at?: string };
+        Update: { id?: string; profile_id?: string; method?: "CBE" | "Telebirr"; reference?: string; amount?: number; currency?: "ETB"; status?: "pending" | "approved" | "rejected" | "needs_info"; receipt_path?: string; idempotency_key?: string; created_at?: string; updated_at?: string };
+        Relationships: [];
+      };
       profiles: {
         Row: { id: string; full_name: string; email: string; university_id: string; role: "student" | "admin"; created_at: string; updated_at: string };
         Insert: { id: string; full_name: string; email: string; university_id: string; role?: "student" | "admin"; created_at?: string; updated_at?: string };

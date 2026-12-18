@@ -33,9 +33,13 @@ export async function PATCH(request: Request) {
       return apiValidation("Name and university are required.");
     }
     const { data: row, error: universityError } = await actor.supabase.from("universities")
-      .select("id").eq("name", university).eq("active", true).maybeSingle();
+      .select("id,active").eq("name", university).maybeSingle();
     if (universityError || !row) return apiValidation("Choose an active university.");
-    const { error } = await actor.supabase.from("profiles").update({ full_name: name, university_id: row.id }).eq("id", actor.userId);
+    if (!row.active && row.id !== actor.universityId) return apiValidation("Choose an active university.");
+    const update = row.active
+      ? await actor.supabase.from("profiles").update({ full_name: name, university_id: row.id }).eq("id", actor.userId)
+      : await actor.supabase.from("profiles").update({ full_name: name }).eq("id", actor.userId);
+    const { error } = update;
     if (error) return apiValidation("Profile changes could not be saved.", 400);
     const { data: profile, error: reloadError } = await actor.supabase.from("profiles")
       .select("id,full_name,email,university_id,role").eq("id", actor.userId).single();
