@@ -1321,6 +1321,100 @@ html[data-admin-theme="dark"] .admin-stat-icon-burgundy { background: #35111a; c
   margin-top: 10px;
 }
 
+.admin-student-error-icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 18px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--admin-burgundy) 24%, var(--admin-border));
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--admin-burgundy) 9%, var(--admin-surface));
+  color: var(--admin-burgundy);
+}
+
+.admin-student-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-student-error-actions button,
+.admin-student-error-actions a {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 0 15px;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-sm);
+  background: var(--admin-surface-raised);
+  color: var(--admin-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.admin-student-error-actions button {
+  border-color: var(--admin-primary);
+  background: var(--admin-primary);
+  color: #fff;
+}
+
+.admin-student-skeleton-heading {
+  display: grid;
+  width: min(100%, 420px);
+  gap: 9px;
+  align-content: center;
+  background: transparent;
+}
+
+.admin-student-skeleton-heading span,
+.admin-student-skeleton-filters span,
+.admin-student-skeleton-table-head span,
+.admin-student-skeleton-row span {
+  display: block;
+  border-radius: 8px;
+  background: var(--admin-surface-raised);
+  animation: admin-student-pulse 1.3s ease-in-out infinite alternate;
+}
+
+.admin-student-skeleton-heading span:first-child { width: 38%; height: 12px; }
+.admin-student-skeleton-heading span:nth-child(2) { width: 75%; height: 30px; }
+.admin-student-skeleton-heading span:nth-child(3) { width: 58%; height: 12px; }
+
+.admin-student-skeleton-filters {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr .45fr;
+  gap: 12px;
+  height: auto;
+  margin: 0 0 4px;
+  background: transparent;
+}
+.admin-student-skeleton-filters span { height: 44px; }
+.admin-student-skeleton-table-head,
+.admin-student-skeleton-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr .8fr .4fr;
+  align-items: center;
+  gap: 20px;
+  height: 56px;
+  padding: 0 8px;
+  border-radius: 0;
+  background: transparent;
+}
+.admin-student-skeleton-table-head { height: 38px; border-bottom: 1px solid var(--admin-outline); }
+.admin-student-skeleton-table-head span { height: 8px; opacity: .65; }
+.admin-student-skeleton-row { border-bottom: 1px solid var(--admin-outline); }
+.admin-student-skeleton-row span { height: 10px; }
+.admin-student-skeleton-row span:first-child { width: 80%; }
+.admin-student-skeleton-row span:last-child { width: 60%; }
+
 .admin-student-skeleton-heading,
 .admin-student-skeleton-filters,
 .admin-student-skeleton-row {

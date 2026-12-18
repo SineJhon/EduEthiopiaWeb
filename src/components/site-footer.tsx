@@ -14,7 +14,7 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-7xl gap-9 px-5 py-10 sm:px-8 md:grid-cols-[1.2fr_1fr_1fr] md:py-12">
         <div>
           <Brand />
-          <p className="mt-4 text-sm text-muted" lang="am">ከተማሪዎች ጋር፣ ለተማሪዎች</p>
+          <p className="mt-4 max-w-xs text-sm leading-6 text-muted">A thoughtful place for Ethiopian university students to study, practice, and keep moving forward.</p>
         </div>
         <div>
           <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-ink">Explore</h2>
@@ -24,11 +24,11 @@ export function SiteFooter() {
         </div>
         <div>
           <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-ink">Contact</h2>
-          <p className="mt-4 text-sm text-muted">Contact details coming soon.</p>
+          <p className="mt-4 text-sm text-muted">Contact information will be available soon.</p>
         </div>
       </div>
       <div className="border-t border-line">
-        <p className="mx-auto max-w-7xl px-5 py-4 text-xs text-muted sm:px-8">EduEthiopia · Learning with purpose</p>
+        <p className="mx-auto max-w-7xl px-5 py-4 text-xs text-muted sm:px-8">© {new Date().getFullYear()} EduEthiopia <span aria-hidden="true">·</span> Learning with purpose</p>
       </div>
     </footer>
   );

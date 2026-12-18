@@ -14,8 +14,8 @@ export const metadata: Metadata = {
   title: { default: "EduEthiopia — Study with confidence", template: "%s | EduEthiopia" },
   description: "A thoughtful place for Ethiopian university students to study, practice and keep moving forward.",
   icons: {
-    icon: "https://www.image2url.com/r2/default/images/1797060521208-1fdd6b73-da84-4c1e-84c7-5a3cae8e566d.jpg",
-    apple: "https://www.image2url.com/r2/default/images/1797060521208-1fdd6b73-da84-4c1e-84c7-5a3cae8e566d.jpg",
+    icon: "/edu-ethiopia-logo.jpg",
+    apple: "/edu-ethiopia-logo.jpg",
   },
 };
 

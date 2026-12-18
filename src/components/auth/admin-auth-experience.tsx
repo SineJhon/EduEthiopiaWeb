@@ -129,7 +129,7 @@ export function AdminAuthExperience({ next = "/admin", initialView = "signin", r
   const lede = view === "signin" ? t.siL : view === "forgot" ? t.rfL : view === "sent" ? t.sent : view === "reset" ? t.rsL : view === "done" ? t.doneP : t.invalid;
 
   return <main className="auth-shell">
-    <aside className="auth-brand-panel" aria-label="Edu Ethiopia">
+    <aside className="auth-brand-panel" aria-label="EduEthiopia">
       <div className="auth-orb auth-orb-one"/><div className="auth-orb auth-orb-two"/><div className="auth-orb auth-orb-three"/><div className="auth-dots" aria-hidden="true"/>
       <div className="auth-brand-head"><Brand lang={lang}/></div>
       <i className="auth-mote mote-one" aria-hidden="true"/><i className="auth-mote mote-two" aria-hidden="true"/><i className="auth-mote mote-three" aria-hidden="true"/><i className="auth-mote mote-four" aria-hidden="true"/><i className="auth-mote mote-five" aria-hidden="true"/>
@@ -171,9 +171,7 @@ export function AdminAuthExperience({ next = "/admin", initialView = "signin", r
 }
 
 function Brand({ lang }: { lang: Lang }) {
-  const remoteLogo = "https://www.image2url.com/r2/default/images/1797060521208-1fdd6b73-da84-4c1e-84c7-5a3cae8e566d.jpg";
-  const [logo, setLogo] = useState(remoteLogo);
-  return <div className="auth-brand"><span className="auth-logo-wrap"><Image src={logo} onError={() => setLogo("/edu-ethiopia-logo.jpg")} alt="Edu Ethiopia" width={48} height={48} preload/><i aria-hidden="true"/></span><span><strong>Edu Ethiopia</strong><small>{copy[lang].admin}</small></span></div>;
+  return <div className="auth-brand"><span className="auth-logo-wrap"><Image src="/edu-ethiopia-logo.jpg" alt="" width={48} height={48} priority/><i aria-hidden="true"/></span><span><strong>EduEthiopia</strong><small>{copy[lang].admin}</small></span></div>;
 }
 
 function Field({ id, icon, label, value, error, type, autoComplete, onChange, onBlur, onFocus, onKeyDown, onKeyUp, trailing }: { id: string; icon: React.ReactNode; label: string; value: string; error?: string; type: string; autoComplete: string; onChange: (value: string) => void; onBlur?: () => void; onFocus?: () => void; onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void; onKeyUp?: (event: KeyboardEvent<HTMLInputElement>) => void; trailing?: React.ReactNode }) {
