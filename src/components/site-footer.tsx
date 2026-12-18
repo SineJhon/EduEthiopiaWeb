@@ -28,7 +28,7 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-line">
-        <p className="mx-auto max-w-7xl px-5 py-4 text-xs text-muted sm:px-8">© {new Date().getFullYear()} EduEthiopia <span aria-hidden="true">·</span> Learning with purpose</p>
+        <p className="mx-auto max-w-7xl px-5 py-4 text-xs text-muted sm:px-8">© EduEthiopia <span aria-hidden="true">·</span> Learning with purpose</p>
       </div>
     </footer>
   );
