@@ -1,6 +1,7 @@
 ﻿import "server-only";
 import type { Json } from "@/lib/supabase/database.types";
 import type { createClient } from "@/lib/supabase/server";
+import { platformRpc } from "@/lib/platform/rpc";
 type AuthenticatedSupabaseClient = Awaited<ReturnType<typeof createClient>>;
 
 export type StudentRecord = {
@@ -21,12 +22,6 @@ export type StudentDirectoryResult = {
 };
 
 type JsonObject = { [key: string]: Json | undefined };
-type StudentRpcResponse = { data: Json | null; error: { message: string } | null };
-type StudentRpcClient = {
-  rpc(name: "admin_list_students_filtered", args: { p_page: number; p_page_size: number; p_search: string | null; p_university_id: string | null; p_from: string | null; p_to: string | null; p_access: string; p_payment: string }): PromiseLike<StudentRpcResponse>;
-  rpc(name: "admin_get_student", args: { p_student_id: string }): PromiseLike<StudentRpcResponse>;
-};
-
 function asObject(value: Json | null): JsonObject {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
     throw new Error("Student data could not be read.");
@@ -63,8 +58,7 @@ export async function getStudentDirectory(
   supabase: AuthenticatedSupabaseClient,
   input: { page: number; pageSize: number; search: string; universityId: string | null; from?: string | null; to?: string | null; access?: string; payment?: string },
 ): Promise<StudentDirectoryResult> {
-  const client = supabase as unknown as StudentRpcClient;
-  const { data, error } = await client.rpc("admin_list_students_filtered", {
+  const { data, error } = await platformRpc(supabase).rpc("admin_list_students_filtered", {
     p_page: input.page,
     p_page_size: input.pageSize,
     p_search: input.search || null,
@@ -72,7 +66,7 @@ export async function getStudentDirectory(
     p_from: input.from ?? null, p_to: input.to ?? null, p_access: input.access ?? "all", p_payment: input.payment ?? "all",
   });
 
-  if (error) throw new Error("The student directory is temporarily unavailable.");
+  if (error) throw new Error(`The student directory is temporarily unavailable. (${error?.message ?? error?.code ?? "unknown"})`);
 
   const result = asObject(data);
   const items = result.items;
@@ -90,8 +84,7 @@ export async function getStudentDetails(
   supabase: AuthenticatedSupabaseClient,
   studentId: string,
 ): Promise<StudentRecord | null> {
-  const client = supabase as unknown as StudentRpcClient;
-  const { data, error } = await client.rpc("admin_get_student", {
+  const { data, error } = await platformRpc(supabase).rpc("admin_get_student", {
     p_student_id: studentId,
   });
 

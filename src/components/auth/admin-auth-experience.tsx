@@ -30,7 +30,7 @@ export function AdminAuthExperience({ next = "/admin", initialView = "signin", r
   const { lang, toggleLanguage } = useI18n();
   const { resolvedTheme, setTheme } = useTheme();
   const dark = resolvedTheme === "dark";
-  const [view, setView] = useState<View>(reset ? "reset" : callbackError ? "invalid" : initialView);
+  const [view, setView] = useState<View>(() => reset ? (recovery ? "reset" : "invalid") : callbackError ? "invalid" : initialView);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -43,8 +43,7 @@ export function AdminAuthExperience({ next = "/admin", initialView = "signin", r
   const t = copy[lang];
 
   useEffect(() => {
-    if (!reset) return;
-    if (!recovery) { setView("invalid"); return; }
+    if (!reset || !recovery) return;
     let active = true;
     void (async () => {
       try {

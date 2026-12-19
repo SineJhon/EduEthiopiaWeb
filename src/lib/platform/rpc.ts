@@ -1,6 +1,8 @@
+import "server-only";
 import type { Json } from "@/lib/supabase/database.types";
 
-type RpcResponse = { data: Json | string | null; error: { message: string } | null };
+type RpcError = { code?: string; message: string; details?: string | null; hint?: string | null };
+type RpcResponse = { data: Json | string | null; error: RpcError | null };
 type PageArgs = { p_page?: number; p_page_size?: number };
 
 type PlatformRpcClient = {
@@ -45,7 +47,26 @@ type PlatformRpcClient = {
 
 /** RPC declarations for additive platform migrations, kept separate from the existing generated schema. */
 export function platformRpc(client: unknown): PlatformRpcClient {
-  return client as PlatformRpcClient;
+  const invoke = (client as { rpc: unknown }).rpc as (
+    name: string,
+    args?: Record<string, unknown>,
+  ) => PromiseLike<RpcResponse>;
+
+  const rpc = (name: string, args?: Record<string, unknown>) =>
+    Promise.resolve(invoke.call(client, name, args)).then((response) => {
+      if (response.error) {
+        console.error("Supabase RPC failed", {
+          function: name,
+          code: response.error.code ?? null,
+          message: response.error.message,
+          details: response.error.details ?? null,
+          hint: response.error.hint ?? null,
+        });
+      }
+      return response;
+    });
+
+  return { rpc } as PlatformRpcClient;
 }
 
 export function rpcObject(value: Json | string | null): Record<string, Json | undefined> {

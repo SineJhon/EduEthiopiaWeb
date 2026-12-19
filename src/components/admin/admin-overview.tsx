@@ -1,7 +1,7 @@
 import {
   BookMarked, Building2, CircleDashed, Clock3, CreditCard, ShieldCheck, UsersRound,
 } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import type { createClient } from "@/lib/supabase/server";
 import { platformRpc, rpcObject } from "@/lib/platform/rpc";
 
 type Row = Record<string, unknown>;
@@ -21,8 +21,11 @@ function Table({ title, columns, rows, empty }: { title: string; columns: string
   </section>;
 }
 
-export async function AdminOverview() {
-  const supabase = await createClient();
+export async function AdminOverview({
+  supabase,
+}: {
+  supabase: Awaited<ReturnType<typeof createClient>>;
+}) {
   const { data, error } = await platformRpc(supabase).rpc("admin_dashboard_overview", {});
   let overview: Record<string, unknown> = {};
   if (!error) {

@@ -31,7 +31,7 @@ const navigation = [
   { label: "Payment accounts", href: "/admin/settings", icon: Landmark, ready: true },
   { label: "Content management", href: "/admin/content", icon: BookOpen, ready: true },
   { label: "Audit logs", href: "/admin/audit-logs", icon: ScrollText, ready: true },
-  { label: "Administrator settings", href: "/admin/admin-settings", icon: Settings2, ready: false },
+  { label: "Administrator settings", href: "/admin/admin-settings", icon: Settings2, ready: true },
 ];
 
 function initialsFor(name: string) {

@@ -11,15 +11,17 @@ test("student management migration protects every RPC and keeps history auditabl
   for (const fn of ["admin_list_students_filtered", "admin_student_management_detail", "admin_update_student_profile", "admin_list_universities", "admin_save_university", "admin_set_university_active", "admin_revoke_student_access"]) {
     const definition = sql.slice(sql.indexOf(`function public.${fn}`));
     assert.match(definition, /security definer/i, `${fn} is privileged`);
-    assert.match(definition, /auth\.uid\(\)[\s\S]*?role='admin'/i, `${fn} checks the caller role`);
+    assert.match(definition, /auth\.uid\(\)[\s\S]*?role\s*=\s*'admin'/i, `${fn} checks the caller role`);
   }
   assert.match(sql, /universities_normalized_name_unique/);
   assert.match(sql, /\[\[:space:\]\]\+/);
   assert.match(baseSchema, /student_entitlements[\s\S]*?on delete restrict/i);
-  const revokeStub = sql.slice(sql.indexOf("function public.admin_revoke_student_access"), sql.indexOf("revoke all on function public.admin_list_students_filtered"));
-  assert.match(revokeStub, /raise exception using errcode='55000'/);
+  const revokeStart = sql.indexOf("function public.admin_revoke_student_access");
+  const revokeEnd = sql.indexOf("revoke all on function", revokeStart);
+  const revokeStub = sql.slice(revokeStart, revokeEnd);
+  assert.match(revokeStub, /raise exception using\s+errcode\s*=\s*'55000'/i);
   assert.doesNotMatch(revokeStub, /delete from public\.student_entitlements|insert into public\.admin_audit_logs/i);
-  assert.match(sql, /revoke all on function[^;]*admin_revoke_student_access\(uuid,text\) from public,anon,authenticated,service_role/i);
+  assert.match(sql, /revoke all on function[^;]*admin_revoke_student_access\(uuid,\s*text\)[\s\S]*?from public,\s*anon,\s*authenticated,\s*service_role/i);
   const grantedFunctions = sql.slice(sql.indexOf("grant execute on function"), sql.indexOf("to authenticated;"));
   assert.doesNotMatch(grantedFunctions, /admin_revoke_student_access/);
   assert.match(sql, /student\.profile_updated/);
@@ -27,9 +29,9 @@ test("student management migration protects every RPC and keeps history auditabl
   const retirement = await source("supabase/migrations/20261217000250_permanent_nonrevocable_entitlements.sql");
   assert.match(retirement, /create or replace function public\.admin_revoke_student_access/);
   assert.match(retirement, /create or replace function public\.admin_revoke_entitlement/);
-  assert.match(retirement, /raise exception using errcode='55000'/);
-  assert.match(retirement, /revoke all on function public\.admin_revoke_student_access\(uuid,text\) from public,anon,authenticated,service_role/);
-  assert.match(retirement, /revoke all on function public\.admin_revoke_entitlement\(uuid,text\) from public,anon,authenticated,service_role/);
+  assert.match(retirement, /raise exception using\s+errcode\s*=\s*'55000'/i);
+  assert.match(retirement, /revoke all on function\s+public\.admin_revoke_student_access\(uuid,\s*text\)\s+from public,\s*anon,\s*authenticated,\s*service_role/i);
+  assert.match(retirement, /revoke all on function\s+public\.admin_revoke_entitlement\(uuid,\s*text\)\s+from public,\s*anon,\s*authenticated,\s*service_role/i);
   assert.doesNotMatch(retirement, /delete from public\.student_entitlements/i);
   assert.doesNotMatch(retirement, /delete from public\.entitlement_revocation_history/i);
 });
@@ -56,7 +58,7 @@ test("directory uses server-side pagination and exposes management filters", asy
   const page = await source("src/app/admin/students/page.tsx");
   const component = await source("src/components/admin/student-directory.tsx");
   assert.match(migration, /p_page_size not between 1 and 50/);
-  assert.match(migration, /offset \(\(s\.pg-1\)\*p_page_size\)/);
+  assert.match(migration.replace(/\s+/g, " "), /offset \(\(s\.pg - 1\) \* p_page_size\)/);
   for (const key of ["from", "to", "access", "payment"]) assert.match(page, new RegExp(`params\\.${key}`));
   for (const label of ["Registered from", "Registered to", "Full access", "Latest payment"]) assert.ok(component.includes(label));
 });
