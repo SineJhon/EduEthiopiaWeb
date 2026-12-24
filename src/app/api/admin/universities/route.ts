@@ -36,3 +36,25 @@ export async function PATCH(request: Request) {
     return Response.json({ ok: true }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) { return apiErrorResponse(error); }
 }
+
+export async function DELETE(request: Request) {
+  try {
+    const actor = await apiActor(request, "admin");
+    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+    if (typeof body?.id !== "string" || body.confirm !== true) {
+      return apiValidation("Confirm university deletion before continuing.");
+    }
+    const { error } = await platformRpc(actor.supabase).rpc("admin_delete_university", {
+      p_university_id: body.id,
+    });
+    if (error) {
+      const msg = error.message.includes("linked students or content")
+        ? "Cannot delete a university that has linked students or educational content. Deactivate it instead."
+        : "University could not be deleted.";
+      return apiValidation(msg);
+    }
+    return Response.json({ ok: true }, { headers: { "Cache-Control": "private, no-store" } });
+  } catch (error) {
+    return apiErrorResponse(error);
+  }
+}

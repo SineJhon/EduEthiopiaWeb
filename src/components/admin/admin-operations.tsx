@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { AdminToastStack } from "@/components/admin/admin-toast";
 
 type RecordItem = Record<string, unknown>;
 type Section = "payments" | "access" | "content" | "audit-logs" | "settings";
@@ -161,11 +162,10 @@ export function AdminOperations({ section }: { section: Section }) {
 
   const totalPages = Math.max(1, Math.ceil(total / 25));
   return <main className="admin-content admin-operations" aria-labelledby="admin-operations-title">
+    <AdminToastStack error={error} notice={notice} onClearError={() => setError("")} onClearNotice={() => setNotice("")} />
     <p className="admin-eyebrow">Administration / {titles[section]}</p>
     <div className="admin-operations-heading"><div><h1 id="admin-operations-title">{titles[section]}</h1><p>Manage this area using the platform’s protected administration tools.</p></div>
       {section === "payments" && <span className="admin-status-pill">ETB · Manual review</span>}</div>
-    {error && <div className="admin-alert admin-alert-error" role="alert">{error}</div>}
-    {notice && <div className="admin-alert admin-alert-success" role="status">{notice}</div>}
     {section === "settings" ? <section className="admin-operation-grid" aria-label="Payment method settings">
       {methods.map((method) => <form className="admin-operation-card admin-payment-method-card" key={String(method.method)} onSubmit={(e) => void saveMethod(e, method)}>
         <div className="admin-operations-heading"><h2>{String(method.method)}</h2><span className={`admin-status-pill ${method.active === true ? "status-approved" : "status-archived"}`}>{method.active === true ? "Active" : "Inactive"}</span></div>

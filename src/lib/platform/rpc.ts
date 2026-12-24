@@ -41,6 +41,7 @@ type PlatformRpcClient = {
   rpc(name: "admin_list_universities", args: { p_page: number; p_page_size: number; p_search: string | null }): PromiseLike<RpcResponse>;
   rpc(name: "admin_save_university", args: { p_university_id: string | null; p_name: string }): PromiseLike<RpcResponse>;
   rpc(name: "admin_set_university_active", args: { p_university_id: string; p_active: boolean }): PromiseLike<RpcResponse>;
+  rpc(name: "admin_delete_university", args: { p_university_id: string }): PromiseLike<RpcResponse>;
   rpc(name: "admin_list_payment_requests_filtered", args: { p_status: string | null; p_method: string | null; p_search: string | null; p_from: string | null; p_to: string | null; p_sort: string; p_page: number; p_page_size: number }): PromiseLike<RpcResponse>;
   rpc(name: "admin_payment_dashboard_stats", args?: Record<string, never>): PromiseLike<RpcResponse>;
 };
