@@ -1,4 +1,4 @@
-﻿import "server-only";
+import "server-only";
 import type { Json } from "@/lib/supabase/database.types";
 import type { createClient } from "@/lib/supabase/server";
 import { platformRpc } from "@/lib/platform/rpc";
@@ -78,17 +78,4 @@ export async function getStudentDirectory(
     page_size: asInteger(result.page_size),
     items: items.map(parseStudent),
   };
-}
-
-export async function getStudentDetails(
-  supabase: AuthenticatedSupabaseClient,
-  studentId: string,
-): Promise<StudentRecord | null> {
-  const { data, error } = await platformRpc(supabase).rpc("admin_get_student", {
-    p_student_id: studentId,
-  });
-
-  if (error) throw new Error("Student details are temporarily unavailable.");
-  if (data === null) return null;
-  return parseStudent(data);
 }

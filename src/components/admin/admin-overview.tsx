@@ -24,7 +24,7 @@ function Table({ title, href, columns, rows, empty }: { title: string; href: str
         <ArrowUpRight size={15} strokeWidth={2.25} aria-hidden="true"/>
       </Link>
     </div>
-    {rows.length ? <div className="admin-table-wrap"><table className="admin-table"><thead><tr>{columns.map((column) => <th key={column}>{column}</th>)}</tr></thead><tbody>{rows.map((row, index) => <tr key={String(row.id ?? row.target_id ?? index)}>{Object.keys(row).filter((key) => key !== "id").slice(0, columns.length).map((key) => <td key={key}>{String(row[key] ?? "—")}</td>)}</tr>)}</tbody></table></div> : <div className="admin-empty-state" role="status"><CircleDashed size={18} aria-hidden="true"/><span>{empty}</span></div>}
+    {rows.length ? <div className="admin-table-wrap"><table className="admin-table"><thead><tr>{columns.map((column) => <th key={column}>{column}</th>)}</tr></thead><tbody>{rows.map((row, index) => <tr key={`${String(row.id ?? row.target_id ?? "row")}-${index}`}>{Object.keys(row).filter((key) => key !== "id").slice(0, columns.length).map((key) => <td key={key}>{String(row[key] ?? "—")}</td>)}</tr>)}</tbody></table></div> : <div className="admin-empty-state" role="status"><CircleDashed size={18} aria-hidden="true"/><span>{empty}</span></div>}
   </section>;
 }
 

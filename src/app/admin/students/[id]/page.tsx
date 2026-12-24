@@ -13,19 +13,12 @@ export default async function StudentDetailsPage({
   const [{ id }, admin] = await Promise.all([params, requireAdmin()]);
   if (!UUID.test(id)) notFound();
 
-  const [studentResult, universitiesResult] = await Promise.all([
-    platformRpc(admin.supabase).rpc("admin_student_management_detail", { p_student_id: id }),
-    admin.supabase.from("universities").select("id,name").order("name"),
-  ]);
+  const studentResult = await platformRpc(admin.supabase).rpc("admin_student_management_detail", {
+    p_student_id: id,
+  });
 
   if (studentResult.error) throw new Error("Student details are temporarily unavailable.");
-  if (universitiesResult.error) throw new Error("University list is temporarily unavailable.");
   if (!studentResult.data) notFound();
 
-  return (
-    <StudentManagementDetail
-      student={rpcObject(studentResult.data)}
-      universities={universitiesResult.data}
-    />
-  );
+  return <StudentManagementDetail student={rpcObject(studentResult.data)} />;
 }

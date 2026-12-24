@@ -6,7 +6,6 @@ export function StudentManagementDetail({
   student,
 }: {
   student: Row;
-  universities?: { id: string; name: string }[];
 }) {
   const payments = Array.isArray(student.payments) ? (student.payments as Row[]) : [];
   const entitlement =
