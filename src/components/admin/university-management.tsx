@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, Building2, Plus, Search, Trash2, X } from "lucide-react";
+import { AlertTriangle, Building2, CircleDashed, Plus, Search, Trash2, X } from "lucide-react";
 import { AdminToastStack } from "@/components/admin/admin-toast";
 
 type University = {
@@ -258,7 +258,30 @@ export function UniversityManagement({ initial }: { initial: Result }) {
               ))}
             </tbody>
           </table>
-          {!data.items.length && <p className="admin-empty-state">No universities match this search.</p>}
+          {!data.items.length && (
+            <div className="admin-empty-state admin-empty-card" role="status">
+              <span className="admin-empty-icon" aria-hidden="true">
+                <CircleDashed size={18} />
+              </span>
+              <div className="admin-empty-copy">
+                <strong>{search.trim() ? "No matching universities" : "No universities added yet"}</strong>
+                <p>
+                  {search.trim()
+                    ? "Try a different university name or clear your search."
+                    : "Click Add university above to create the first university."}
+                </p>
+              </div>
+              {search.trim() && (
+                <button
+                  type="button"
+                  className="admin-secondary-button admin-empty-reset"
+                  onClick={() => setSearch("")}
+                >
+                  Clear search
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </section>
 
