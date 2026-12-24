@@ -1,11 +1,10 @@
 import { redirect } from "next/navigation";
-import { connection } from "next/server";
 import { AdminOverview } from "@/components/admin/admin-overview";
 import { AdminAuthorizationError, requireAdmin } from "@/lib/auth/admin";
 
 export default async function AdminPage() {
-  await connection();
-
+  // connection() is handled by AdminLayout's AdminWorkspace inside <Suspense>.
+  // Do not call it here to avoid blocking prerendering outside Suspense.
   let admin: Awaited<ReturnType<typeof requireAdmin>>;
   try {
     admin = await requireAdmin();

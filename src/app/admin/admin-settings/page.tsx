@@ -1,8 +1,7 @@
 import { requireAdmin } from "@/lib/auth/admin";
-import { connection } from "next/server";
 
 export default async function AdministratorSettingsPage() {
-  await connection();
+  // connection() is handled by AdminLayout's AdminWorkspace inside <Suspense>.
   const admin = await requireAdmin();
   const { data: profile, error: profileError } = await admin.supabase
     .from("profiles")

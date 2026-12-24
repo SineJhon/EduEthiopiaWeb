@@ -10,8 +10,6 @@ const nextConfig: NextConfig = {
       search: "",
     }],
   },
-  cacheComponents: true,
-  partialPrefetching: true,
   turbopack: {
     rules: {
       "*.css": {

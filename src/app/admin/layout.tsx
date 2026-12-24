@@ -5,6 +5,11 @@ import { AdminAuthorizationError, requireAdmin } from "@/lib/auth/admin";
 import { AdminNavigation } from "@/components/admin/admin-navigation";
 import "./admin-layout.css";
 
+// Admin pages require authentication and use Supabase auth which reads
+// the current time internally. Mark the entire admin section as dynamic
+// so Next.js never attempts to statically prerender it.
+export const dynamic = "force-dynamic";
+
 export default function AdminLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {

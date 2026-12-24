@@ -1,7 +1,6 @@
 ﻿import { requireAdmin } from "@/lib/auth/admin";
 import { getStudentDirectory } from "@/lib/admin/students";
 import { StudentDirectory } from "@/components/admin/student-directory";
-import { connection } from "next/server";
 
 const PAGE_SIZE = 25;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -21,7 +20,6 @@ export default async function StudentsPage({
 }: {
   searchParams: Promise<{ search?: string | string[]; university?: string | string[]; page?: string | string[]; from?: string | string[]; to?: string | string[]; access?: string | string[]; payment?: string | string[] }>;
 }) {
-  await connection();
   const [admin, params] = await Promise.all([requireAdmin(), searchParams]);
   const search = scalar(params.search).trim().slice(0, 100);
   const requestedUniversity = scalar(params.university);

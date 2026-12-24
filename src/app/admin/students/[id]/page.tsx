@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import { connection } from "next/server";
 import { requireAdmin } from "@/lib/auth/admin";
 import { platformRpc, rpcObject } from "@/lib/platform/rpc";
 import { StudentManagementDetail } from "@/components/admin/student-management-detail";
@@ -11,7 +10,6 @@ export default async function StudentDetailsPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await connection();
   const [{ id }, admin] = await Promise.all([params, requireAdmin()]);
   if (!UUID.test(id)) notFound();
 
