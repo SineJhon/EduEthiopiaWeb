@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { ArrowUpRight, CircleDashed, Search } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, CircleDashed, Pencil, Search, X } from "lucide-react";
 import { AdminToastStack } from "@/components/admin/admin-toast";
 import { DateSelector } from "@/components/admin/date-selector";
 
@@ -137,6 +137,21 @@ export function AdminOperations({ section }: { section: Section }) {
   } | null>(null);
   const [decisionReason, setDecisionReason] = useState("");
   const [decisionBusy, setDecisionBusy] = useState(false);
+  const [editingMethod, setEditingMethod] = useState<string | null>(null);
+  const [methodDraft, setMethodDraft] = useState<{ holder: string; identifier: string }>({
+    holder: "",
+    identifier: "",
+  });
+  const [methodPasswordModal, setMethodPasswordModal] = useState<{
+    mode: "edit" | "toggle";
+    method: RecordItem;
+    holder: string;
+    identifier: string;
+    active: boolean;
+  } | null>(null);
+  const [adminPassword, setAdminPassword] = useState("");
+  const [methodPasswordError, setMethodPasswordError] = useState("");
+  const [methodSaving, setMethodSaving] = useState(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -227,15 +242,83 @@ export function AdminOperations({ section }: { section: Section }) {
     }
   }
 
-  async function saveMethod(event: FormEvent<HTMLFormElement>, method: RecordItem) {
-    event.preventDefault(); setError(""); setNotice("");
-    const form = new FormData(event.currentTarget);
-    if (!window.confirm(`Save the student-facing ${String(method.method)} account details and status?`)) return;
+  function startEditMethod(method: RecordItem) {
+    setEditingMethod(String(method.method));
+    setMethodDraft({
+      holder: String(method.account_holder ?? ""),
+      identifier: String(method.account_identifier ?? ""),
+    });
+  }
+
+  function requestSaveMethod(event: FormEvent<HTMLFormElement>, method: RecordItem) {
+    event.preventDefault();
+    setError("");
+    setNotice("");
+    setMethodPasswordError("");
+    setAdminPassword("");
+    setMethodPasswordModal({
+      mode: "edit",
+      method,
+      holder: methodDraft.holder.trim(),
+      identifier: methodDraft.identifier.trim(),
+      active: method.active === true,
+    });
+  }
+
+  function requestToggleMethod(method: RecordItem) {
+    setError("");
+    setNotice("");
+    setMethodPasswordError("");
+    setAdminPassword("");
+    setMethodPasswordModal({
+      mode: "toggle",
+      method,
+      holder: String(method.account_holder ?? ""),
+      identifier: String(method.account_identifier ?? ""),
+      active: method.active !== true,
+    });
+  }
+
+  async function confirmSaveMethod(event: FormEvent) {
+    event.preventDefault();
+    if (!methodPasswordModal) return;
+    setMethodSaving(true);
+    setMethodPasswordError("");
+    setError("");
     try {
-      await readJson(await fetch("/api/admin/config", { method: "PATCH", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ method: method.method, account_holder: form.get("holder"), account_identifier: form.get("identifier"), instructions: form.get("instructions"), additional_info: form.get("additional_info"), active: form.get("active") === "on", display_order: Number(form.get("display_order")), confirmed: true }) }));
-      setNotice(`${String(method.method)} settings saved.`); await load();
-    } catch (e) { setError(e instanceof Error ? e.message : "Settings could not be saved."); }
+      await readJson(await fetch("/api/admin/config", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          method: methodPasswordModal.method.method,
+          account_holder: methodPasswordModal.holder,
+          account_identifier: methodPasswordModal.identifier,
+          active: methodPasswordModal.active,
+          display_order: typeof methodPasswordModal.method.display_order === "number"
+            ? methodPasswordModal.method.display_order
+            : undefined,
+          password: adminPassword,
+        }),
+      }));
+      const savedName = String(methodPasswordModal.method.method);
+      const wasToggle = methodPasswordModal.mode === "toggle";
+      const nextActive = methodPasswordModal.active;
+      setMethodPasswordModal(null);
+      if (!wasToggle) setEditingMethod(null);
+      setAdminPassword("");
+      setNotice(
+        wasToggle
+          ? nextActive
+            ? `${savedName} is now active and visible in the student app.`
+            : `${savedName} is now inactive and hidden from the student app.`
+          : `${savedName} account details updated.`,
+      );
+      await load();
+    } catch (e) {
+      setMethodPasswordError(e instanceof Error ? e.message : "Payment account could not be saved.");
+    } finally {
+      setMethodSaving(false);
+    }
   }
 
   async function createContent(event: FormEvent<HTMLFormElement>) {
@@ -276,22 +359,100 @@ export function AdminOperations({ section }: { section: Section }) {
     <p className="admin-eyebrow">Administration / {titles[section]}</p>
     <div className="admin-operations-heading"><div><h1 id="admin-operations-title">{titles[section]}</h1><p>Manage this area using the platform’s protected administration tools.</p></div>
       {section === "payments" && <span className="admin-status-pill">ETB · Manual review</span>}</div>
-    {section === "settings" ? <section className="admin-operation-grid" aria-label="Payment method settings">
-      {methods.map((method) => <form className="admin-operation-card admin-payment-method-card" key={String(method.method)} onSubmit={(e) => void saveMethod(e, method)}>
-        <div className="admin-operations-heading"><h2>{String(method.method)}</h2><span className={`admin-status-pill ${method.active === true ? "status-approved" : "status-archived"}`}>{method.active === true ? "Active" : "Inactive"}</span></div>
-        <p>Last updated: {nice(method.updated_at)}</p>
-        <label>Account holder<input name="holder" maxLength={120} minLength={2} required defaultValue={String(method.account_holder ?? "")} /></label>
-        <label>Account number or phone<input name="identifier" maxLength={120} minLength={3} required defaultValue={String(method.account_identifier ?? "")} /></label>
-        <label>Payment instructions<textarea name="instructions" maxLength={1000} minLength={3} required rows={4} defaultValue={String(method.instructions ?? "")} /></label>
-        <label>Additional information (optional)<textarea name="additional_info" maxLength={500} rows={2} defaultValue={String(method.additional_info ?? "")} /></label>
-        <label>Display order<input name="display_order" type="number" min={0} max={1000} step={1} required defaultValue={String(method.display_order ?? 100)} /></label>
-        <label className="admin-checkbox"><input type="checkbox" name="active" defaultChecked={method.active === true} /> Enable this payment method</label>
-        <aside className="admin-student-preview"><p className="admin-section-kicker">Student preview</p><strong>{String(method.method)} · {String(method.account_holder || "Account holder")}</strong><p>{String(method.account_identifier || "Account number or phone")}</p><p>{String(method.instructions || "Payment instructions appear here.")}</p>{method.additional_info ? <small>{String(method.additional_info)}</small> : null}</aside>
-        <button className="admin-primary-button" type="submit">Save payment method</button>
-      </form>)}
-      {busy && <p role="status">Loading payment methods…</p>}
-      {!busy && methods.length === 0 && <p>No payment methods are configured.</p>}
-      {!busy && methods.length > 0 && <p className="admin-student-privacy-note">The existing database supports CBE and Telebirr only. Methods are deactivated rather than deleted so payment history remains valid.</p>}
+    {section === "settings" ? <section className="admin-operation-grid" aria-label="Payment accounts">
+      {methods.map((method) => {
+        const isActive = method.active === true;
+        const m = String(method.method);
+        const isEditing = editingMethod === m;
+        return (
+          <article className="admin-operation-card admin-payment-method-card" key={m}>
+            <div className="admin-method-card-head">
+              <div className="admin-method-brand">
+                <PaymentMethodLogo method={m} />
+                <div>
+                  <h2>{m}</h2>
+                  <span>{isActive ? "Visible in student app" : "Hidden from student app"}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={isActive}
+                aria-label={`${m} status: ${isActive ? "Active" : "Inactive"}`}
+                className={`admin-switch ${isActive ? "is-active" : "is-inactive"}`}
+                onClick={() => requestToggleMethod(method)}
+              >
+                <span className="admin-switch-track" aria-hidden="true">
+                  <span className="admin-switch-thumb" />
+                </span>
+                <span className="admin-switch-label">{isActive ? "Active" : "Inactive"}</span>
+              </button>
+            </div>
+
+            {isEditing ? (
+              <form className="admin-method-edit-form" onSubmit={(e) => requestSaveMethod(e, method)}>
+                <label>
+                  <span>Account holder name</span>
+                  <input
+                    value={methodDraft.holder}
+                    onChange={(e) => setMethodDraft((prev) => ({ ...prev, holder: e.target.value }))}
+                    maxLength={120}
+                    minLength={2}
+                    required
+                    autoFocus
+                  />
+                </label>
+                <label>
+                  <span>{m === "Telebirr" ? "Phone number" : "Account number"}</span>
+                  <input
+                    value={methodDraft.identifier}
+                    onChange={(e) => setMethodDraft((prev) => ({ ...prev, identifier: e.target.value }))}
+                    maxLength={120}
+                    minLength={3}
+                    required
+                  />
+                </label>
+                <div className="admin-method-card-foot">
+                  <button
+                    type="button"
+                    className="admin-secondary-button"
+                    onClick={() => setEditingMethod(null)}
+                  >
+                    Cancel
+                  </button>
+                  <button className="admin-primary-button" type="submit">Save changes</button>
+                </div>
+              </form>
+            ) : (
+              <>
+                <dl className="admin-method-readonly">
+                  <div>
+                    <dt>Account holder name</dt>
+                    <dd>{nice(method.account_holder)}</dd>
+                  </div>
+                  <div>
+                    <dt>{m === "Telebirr" ? "Phone number" : "Account number"}</dt>
+                    <dd>{nice(method.account_identifier)}</dd>
+                  </div>
+                </dl>
+                <div className="admin-method-card-foot">
+                  <span className="admin-period-note">Updated {nice(method.updated_at)}</span>
+                  <button
+                    type="button"
+                    className="admin-secondary-button admin-method-edit-btn"
+                    onClick={() => startEditMethod(method)}
+                  >
+                    <Pencil size={14} aria-hidden="true" />
+                    <span>Edit</span>
+                  </button>
+                </div>
+              </>
+            )}
+          </article>
+        );
+      })}
+      {busy && <p role="status">Loading payment accounts…</p>}
+      {!busy && methods.length === 0 && <EmptyState title="No payment accounts found" description="Available payment methods will appear here once configured in the database." />}
     </section> : <>
       {section === "payments" ? (
         <section className="admin-student-directory-panel" aria-label="Payment search and filters">
@@ -564,6 +725,75 @@ export function AdminOperations({ section }: { section: Section }) {
       </article>)}{!rows.length&&<EmptyState title={query ? "No matching approved students" : "No approved full-access students yet"} description={query ? "Try searching by another student name, email, or payment reference." : "Students appear here once their payment request is approved."} onReset={query ? () => { setQuery(""); setDebouncedQuery(""); setPage(1); } : undefined} />}</div> : <Table rows={rows} fields={[["When","occurred_at"],["Administrator","actor_email"],["Action","action"],["Target","target_type"],["Target ID","target_id"]]} emptyTitle={query ? "No matching audit logs" : "No audit logs recorded yet"} emptyDescription={query ? "Try a different administrator email, action, or target term." : "Administrative actions will be recorded here automatically."} onReset={query ? () => { setQuery(""); setDebouncedQuery(""); setPage(1); } : undefined} />}
       {!busy && <div className="admin-pagination"><button disabled={page <= 1} onClick={() => setPage((n) => Math.max(1,n-1))}>Previous</button><span>Page {page} of {totalPages}</span><button disabled={page >= totalPages} onClick={() => setPage((n) => Math.min(totalPages,n+1))}>Next</button></div>}
     </>}
+    {methodPasswordModal && (
+      <div className="admin-modal-backdrop" role="presentation" onClick={(e) => { if (e.target === e.currentTarget && !methodSaving) setMethodPasswordModal(null); }}>
+        <div className="admin-modal-panel admin-confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="method-password-title">
+          <div className="admin-modal-header">
+            <div className="admin-modal-title-wrap">
+              <span className="admin-modal-icon admin-modal-icon-warning" aria-hidden="true">
+                <AlertTriangle size={18} />
+              </span>
+              <div>
+                <p className="admin-eyebrow">Security verification · {String(methodPasswordModal.method.method)}</p>
+                <h2 id="method-password-title">
+                  {methodPasswordModal.mode === "toggle"
+                    ? methodPasswordModal.active
+                      ? "Activate payment account?"
+                      : "Deactivate payment account?"
+                    : "Confirm payment account update"}
+                </h2>
+              </div>
+            </div>
+            <button type="button" className="admin-modal-close" onClick={() => !methodSaving && setMethodPasswordModal(null)} aria-label="Close dialog">
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+          <p className="admin-confirm-copy">
+            {methodPasswordModal.mode === "toggle" ? (
+              methodPasswordModal.active ? (
+                <>
+                  Activating <strong>{String(methodPasswordModal.method.method)}</strong> will make it visible to students in the app. Enter your administrator password to confirm.
+                </>
+              ) : (
+                <>
+                  Deactivating <strong>{String(methodPasswordModal.method.method)}</strong> will hide it from students in the app. Enter your administrator password to confirm.
+                </>
+              )
+            ) : (
+              <>
+                Updating <strong>{String(methodPasswordModal.method.method)}</strong> changes the payment details shown to students in the app. Enter your administrator password to confirm.
+              </>
+            )}
+          </p>
+          {methodPasswordError && (
+            <div className="admin-alert admin-alert-error" role="alert">
+              {methodPasswordError}
+            </div>
+          )}
+          <form className="admin-modal-form" onSubmit={(e) => void confirmSaveMethod(e)}>
+            <label>
+              <span>Administrator password</span>
+              <input
+                type="password"
+                value={adminPassword}
+                onChange={(e) => setAdminPassword(e.target.value)}
+                placeholder="Enter your password"
+                autoFocus
+                required
+              />
+            </label>
+            <div className="admin-modal-actions">
+              <button type="button" className="admin-secondary-button" onClick={() => setMethodPasswordModal(null)} disabled={methodSaving}>
+                Cancel
+              </button>
+              <button type="submit" className="admin-warning-button" disabled={methodSaving}>
+                {methodSaving ? "Verifying…" : "Confirm & save"}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    )}
     {decisionModal && (
       <div className="admin-modal-backdrop" role="presentation" onClick={(e) => { if (e.target === e.currentTarget && !decisionBusy) setDecisionModal(null); }}>
         <div className="admin-modal-panel" role="dialog" aria-modal="true" aria-labelledby="payment-decision-title">
