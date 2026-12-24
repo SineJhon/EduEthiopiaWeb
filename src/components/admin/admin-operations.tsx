@@ -1,8 +1,25 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Search } from "lucide-react";
 import { AdminToastStack } from "@/components/admin/admin-toast";
+import { DateSelector } from "@/components/admin/date-selector";
+
+function PaymentMethodLogo({ method }: { method: string }) {
+  const isCbe = method === "CBE";
+  return (
+    <span className="admin-method-logo" aria-hidden="true">
+      <Image
+        src={isCbe ? "/cbe_logo.png" : "/telebirr_Logo.png"}
+        alt={isCbe ? "CBE" : "Telebirr"}
+        width={32}
+        height={32}
+      />
+    </span>
+  );
+}
 
 type RecordItem = Record<string, unknown>;
 type Section = "payments" | "access" | "content" | "audit-logs" | "settings";
@@ -38,6 +55,7 @@ export function AdminOperations({ section }: { section: Section }) {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
@@ -57,6 +75,20 @@ export function AdminOperations({ section }: { section: Section }) {
   const [contentStats, setContentStats] = useState<RecordItem>({});
   const [contentSubjects, setContentSubjects] = useState<string[]>([]);
   const [contentSaving, setContentSaving] = useState(false);
+  const [decisionModal, setDecisionModal] = useState<{
+    id: string;
+    studentName: string;
+    action: "approve" | "reject" | "needs_info";
+  } | null>(null);
+  const [decisionReason, setDecisionReason] = useState("");
+  const [decisionBusy, setDecisionBusy] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedQuery(query.trim());
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [query]);
 
   const load = useCallback(async () => {
     if (section === "settings") {
@@ -69,7 +101,7 @@ export function AdminOperations({ section }: { section: Section }) {
     const route: Record<Exclude<Section, "settings">, string> = {
       payments: "/api/admin/requests", access: "/api/admin/entitlements", content: "/api/admin/content", "audit-logs": "/api/admin/audit",
     };
-    const params = new URLSearchParams({ page: String(page), q: query });
+    const params = new URLSearchParams({ page: String(page), q: debouncedQuery });
     if (section === "payments") {
       params.set("status", status === "all" ? "" : status);
       params.set("method", method === "all" ? "" : method);
@@ -99,22 +131,45 @@ export function AdminOperations({ section }: { section: Section }) {
       }
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to load records."); }
     finally { setBusy(false); }
-  }, [page, query, section, status, universityId, method, dateFrom, dateTo, sort, contentType, contentAccess, contentSubject, contentSort]);
+  }, [page, debouncedQuery, section, status, universityId, method, dateFrom, dateTo, sort, contentType, contentAccess, contentSubject, contentSort]);
 
   useEffect(() => { const timer = window.setTimeout(() => { void load(); }, 0); return () => window.clearTimeout(timer); }, [load]);
 
-  async function decide(id: unknown, action: "approve" | "reject" | "needs_info") {
-    const reason = action === "approve" ? "" : window.prompt("Enter a short reason for the student:")?.trim();
-    if (action !== "approve" && !reason) return;
-    if (!window.confirm(`Confirm ${action === "needs_info" ? "request for more information" : action} for this payment?`)) return;
-    setNotice(""); setError("");
+  function openDecision(id: unknown, studentName: unknown, action: "approve" | "reject" | "needs_info") {
+    setDecisionModal({ id: String(id), studentName: String(studentName ?? "Student"), action });
+    setDecisionReason("");
+  }
+
+  async function submitDecision(event: FormEvent) {
+    event.preventDefault();
+    if (!decisionModal) return;
+    const reason = decisionReason.trim();
+    if (decisionModal.action !== "approve" && reason.length < 3) {
+      setError("Please enter a reason of at least 3 characters.");
+      return;
+    }
+    setDecisionBusy(true);
+    setNotice("");
+    setError("");
     try {
-      await readJson(await fetch(`/api/admin/requests/${String(id)}/decision`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, reason }),
+      await readJson(await fetch(`/api/admin/requests/${decisionModal.id}/decision`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: decisionModal.action, reason }),
       }));
-      setNotice(`Request ${action === "needs_info" ? "returned for more information" : `${action}d`}.`);
+      setNotice(
+        decisionModal.action === "needs_info"
+          ? "Request returned for resubmission / more information."
+          : `Request ${decisionModal.action}d.`,
+      );
+      setDecisionModal(null);
+      setDecisionReason("");
       await load();
-    } catch (e) { setError(e instanceof Error ? e.message : "Decision could not be saved."); }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Decision could not be saved.");
+    } finally {
+      setDecisionBusy(false);
+    }
   }
 
   async function saveMethod(event: FormEvent<HTMLFormElement>, method: RecordItem) {
@@ -183,27 +238,141 @@ export function AdminOperations({ section }: { section: Section }) {
       {!busy && methods.length === 0 && <p>No payment methods are configured.</p>}
       {!busy && methods.length > 0 && <p className="admin-student-privacy-note">The existing database supports CBE and Telebirr only. Methods are deactivated rather than deleted so payment history remains valid.</p>}
     </section> : <>
-      <div className="admin-list-toolbar">
-        <label className="admin-search-label">Search<input value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder="Search records" /></label>
-        {section !== "audit-logs" && <label>Filter<select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
-          {(section === "payments" ? [["all","All requests"],["pending","Pending"],["approved","Approved"],["rejected","Rejected"],["needs_info","Needs information"]] : section === "access" ? [["all","All students"],["with_access","With access"],["without_access","Without access"]] : [["all","All content"],["draft","Drafts"],["published","Published"],["archived","Archived"]]).map(([v,l]) => <option key={v} value={v}>{l}</option>)}
-        </select></label>}
-        {section === "payments" && <>
-          <label>Payment method<select value={method} onChange={e=>{setMethod(e.target.value);setPage(1);}}><option value="all">All methods</option><option value="CBE">CBE</option><option value="Telebirr">Telebirr</option></select></label>
-          <label>From<input type="date" value={dateFrom} onChange={e=>{setDateFrom(e.target.value);setPage(1);}} /></label>
-          <label>To<input type="date" value={dateTo} onChange={e=>{setDateTo(e.target.value);setPage(1);}} /></label>
-          <label>Sort<select value={sort} onChange={e=>setSort(e.target.value)}><option value="date_desc">Newest first</option><option value="date_asc">Oldest first</option><option value="amount_desc">Amount high to low</option><option value="amount_asc">Amount low to high</option></select></label>
-        </>}
-        {section === "content" && <label>University scope<select value={universityId} onChange={(e) => { setUniversityId(e.target.value); setPage(1); }}><option value="">All universities</option>{universities.map((u) => <option key={String(u.id)} value={String(u.id)}>{String(u.name)}</option>)}</select></label>}
-        {section === "content" && <>
-          <label>Subject<select value={contentSubject} onChange={e=>{setContentSubject(e.target.value);setPage(1);}}><option value="">All subjects</option>{contentSubjects.map(x=><option key={x}>{x}</option>)}</select></label>
-          <label>Type<select value={contentType} onChange={e=>{setContentType(e.target.value);setPage(1);}}><option value="all">All types</option><option value="module_pdf">Module PDF</option><option value="notes">Notes</option><option value="study_material">Study material</option><option value="other">Other</option></select></label>
-          <label>Access<select value={contentAccess} onChange={e=>{setContentAccess(e.target.value);setPage(1);}}><option value="all">Free and premium</option><option value="free">Free preview</option><option value="premium">Premium</option></select></label>
-          <label>Sort<select value={contentSort} onChange={e=>setContentSort(e.target.value)}><option value="updated_desc">Recently updated</option><option value="updated_asc">Least recently updated</option><option value="title_asc">Title A–Z</option><option value="title_desc">Title Z–A</option></select></label>
-        </>}
-        <span className="admin-result-count">{busy ? "Loading…" : `${total} records`}</span>
-      </div>
-      {section === "payments" && <><div className="admin-stat-grid admin-payment-stat-grid">{[["Approved total",`${nice(paymentStats.approved_value)} ETB`],["Pending value",`${nice(paymentStats.pending_value)} ETB`],["Approved count",nice(paymentStats.approved_count)],["Rejected count",nice(paymentStats.rejected_count)],["Active permanent access",nice(paymentStats.active_permanent_access)]].map(([label,value])=><article className="admin-stat-card" key={label}><p className="admin-stat-label">{label}</p><p className="admin-stat-value">{value}</p><p className="admin-stat-detail">{label === "Approved total" ? "Approved records only" : "Current Supabase totals"}</p></article>)}</div><section className="admin-operation-card"><h2>Approved and pending totals by method</h2><div className="admin-review-list">{Array.isArray(paymentStats.by_method)&&(paymentStats.by_method as RecordItem[]).map(item=><p key={String(item.method)}><strong>{String(item.method)}:</strong> {nice(item.approved_count)} approved · {nice(item.approved_value)} ETB confirmed · {nice(item.pending_value)} ETB pending</p>)}</div></section><section className="admin-operation-card"><h2>Recent payment activity</h2>{Array.isArray(paymentStats.recent)&&(paymentStats.recent as RecordItem[]).map(item=><p key={String(item.id)}><Link href={`/admin/payments/${String(item.id)}`}>{String(item.student_name)}</Link> · {String(item.status)} · {String(item.amount)} {String(item.currency)} · {nice(item.created_at)}</p>)}</section></>}
+      {section === "payments" ? (
+        <section className="admin-student-directory-panel" aria-label="Payment search and filters">
+          <form
+            className="admin-student-search-bar admin-university-search-bar"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setPage(1);
+              setDebouncedQuery(query.trim());
+            }}
+          >
+            <div className="admin-student-search">
+              <label htmlFor="admin-payment-search-input">Search payment requests</label>
+              <div className="admin-student-search-box">
+                <input
+                  id="admin-payment-search-input"
+                  type="search"
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setPage(1);
+                  }}
+                  maxLength={100}
+                  placeholder="Search by student name, email, or reference..."
+                  autoComplete="off"
+                />
+                <button className="admin-student-search-button" type="submit" aria-label="Search payments">
+                  <Search size={15} aria-hidden="true" />
+                  <span>Search</span>
+                </button>
+              </div>
+            </div>
+            <span className="admin-result-count" aria-live="polite">
+              {busy ? "Loading…" : `${total} records`}
+            </span>
+          </form>
+
+          <div className="admin-student-filters">
+            <label>
+              <span>Status</span>
+              <select
+                value={status}
+                onChange={(e) => {
+                  setStatus(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="all">All requests</option>
+                <option value="pending">Pending</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+                <option value="needs_info">Needs information</option>
+              </select>
+            </label>
+            <label>
+              <span>Payment method</span>
+              <select
+                value={method}
+                onChange={(e) => {
+                  setMethod(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="all">All methods</option>
+                <option value="CBE">CBE</option>
+                <option value="Telebirr">Telebirr</option>
+              </select>
+            </label>
+            <DateSelector
+              label="From date"
+              value={dateFrom}
+              onChange={(next) => {
+                setDateFrom(next);
+                setPage(1);
+              }}
+            />
+            <DateSelector
+              label="To date"
+              value={dateTo}
+              onChange={(next) => {
+                setDateTo(next);
+                setPage(1);
+              }}
+            />
+            <label>
+              <span>Sort</span>
+              <select
+                value={sort}
+                onChange={(e) => {
+                  setSort(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="date_desc">Time: Newest first</option>
+                <option value="date_asc">Time: Oldest first</option>
+                <option value="name_asc">Alphabetical: A–Z</option>
+                <option value="name_desc">Alphabetical: Z–A</option>
+              </select>
+            </label>
+            {(query || status !== "all" || method !== "all" || dateFrom || dateTo || sort !== "date_desc") && (
+              <button
+                type="button"
+                className="admin-student-clear-link"
+                onClick={() => {
+                  setQuery("");
+                  setDebouncedQuery("");
+                  setStatus("all");
+                  setMethod("all");
+                  setDateFrom("");
+                  setDateTo("");
+                  setSort("date_desc");
+                  setPage(1);
+                }}
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        </section>
+      ) : (
+        <div className="admin-list-toolbar">
+          <label className="admin-search-label">Search<input value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder="Search records" /></label>
+          {section !== "audit-logs" && <label>Filter<select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
+            {(section === "access" ? [["all","All students"],["with_access","With access"],["without_access","Without access"]] : [["all","All content"],["draft","Drafts"],["published","Published"],["archived","Archived"]]).map(([v,l]) => <option key={v} value={v}>{l}</option>)}
+          </select></label>}
+          {section === "content" && <label>University scope<select value={universityId} onChange={(e) => { setUniversityId(e.target.value); setPage(1); }}><option value="">All universities</option>{universities.map((u) => <option key={String(u.id)} value={String(u.id)}>{String(u.name)}</option>)}</select></label>}
+          {section === "content" && <>
+            <label>Subject<select value={contentSubject} onChange={e=>{setContentSubject(e.target.value);setPage(1);}}><option value="">All subjects</option>{contentSubjects.map(x=><option key={x}>{x}</option>)}</select></label>
+            <label>Type<select value={contentType} onChange={e=>{setContentType(e.target.value);setPage(1);}}><option value="all">All types</option><option value="module_pdf">Module PDF</option><option value="notes">Notes</option><option value="study_material">Study material</option><option value="other">Other</option></select></label>
+            <label>Access<select value={contentAccess} onChange={e=>{setContentAccess(e.target.value);setPage(1);}}><option value="all">Free and premium</option><option value="free">Free preview</option><option value="premium">Premium</option></select></label>
+            <label>Sort<select value={contentSort} onChange={e=>setContentSort(e.target.value)}><option value="updated_desc">Recently updated</option><option value="updated_asc">Least recently updated</option><option value="title_asc">Title A–Z</option><option value="title_desc">Title Z–A</option></select></label>
+          </>}
+          <span className="admin-result-count">{busy ? "Loading…" : `${total} records`}</span>
+        </div>
+      )}
+      {section === "payments" && <><div className="admin-stat-grid admin-payment-stat-grid">{[["Approved total",`${nice(paymentStats.approved_value)} ETB`],["Pending value",`${nice(paymentStats.pending_value)} ETB`],["Approved count",nice(paymentStats.approved_count)],["Rejected count",nice(paymentStats.rejected_count)],["Active permanent access",nice(paymentStats.active_permanent_access)]].map(([label,value])=><article className="admin-stat-card" key={label}><p className="admin-stat-label">{label}</p><p className="admin-stat-value">{value}</p><p className="admin-stat-detail">{label === "Approved total" ? "Approved records only" : "Current Supabase totals"}</p></article>)}</div><section className="admin-operation-card"><h2>Approved and pending totals by method</h2><div className="admin-method-totals-grid">{Array.isArray(paymentStats.by_method)&&(paymentStats.by_method as RecordItem[]).map(item=>{const m = String(item.method); return <article className="admin-method-card" key={m}><div className="admin-method-card-head"><div className="admin-method-brand"><PaymentMethodLogo method={m} /><div><strong>{m}</strong><span>{m === "CBE" ? "Commercial Bank of Ethiopia" : "Ethio telecom mobile money"}</span></div></div><span className="admin-status-pill status-approved">{nice(item.approved_count)} approved</span></div><div className="admin-method-metrics"><div><span>Confirmed revenue</span><strong className="admin-method-confirmed">{nice(item.approved_value)} ETB</strong></div><div><span>Pending review</span><strong className="admin-method-pending">{nice(item.pending_value)} ETB</strong></div></div></article>;})}</div></section><section className="admin-operation-card"><h2>Recent payment activity</h2>{Array.isArray(paymentStats.recent)&&(paymentStats.recent as RecordItem[]).map(item=><p key={String(item.id)}><Link href={`/admin/payments/${String(item.id)}`}>{String(item.student_name)}</Link> · {String(item.status)} · {String(item.amount)} {String(item.currency)} · {nice(item.created_at)}</p>)}</section></>}
       {section === "content" && <><div className="admin-stat-grid">{[["All materials",contentStats.total],["Published",contentStats.published],["Free previews",contentStats.free_preview],["Premium",contentStats.premium]].map(([label,value])=><article className="admin-stat-card" key={String(label)}><p className="admin-stat-label">{String(label)}</p><p className="admin-stat-value">{nice(value)}</p></article>)}</div><form className="admin-operation-card admin-content-create" onSubmit={(e) => void createContent(e)}>
         <h2>Add educational material</h2><div className="admin-form-grid">
           <label>Title<input name="title" required minLength={2} maxLength={180} /></label><label>Subject<input name="subject" required minLength={2} maxLength={140} /></label>
@@ -214,7 +383,7 @@ export function AdminOperations({ section }: { section: Section }) {
       {busy ? <div className="admin-empty-state" role="status">Loading {titles[section].toLowerCase()}…</div> : error ? null : section === "payments" ? <>
         {!rows.length ? <Table rows={[]} fields={[]} /> : <div className="admin-review-list">{rows.map((row) => <article className="admin-review-card" key={String(row.id)}>
           <div><strong>{nice(row.student_name)}</strong><span>{nice(row.student_email)} · {nice(row.university)}</span></div><div><strong>{nice(row.amount)} {nice(row.currency)}</strong><span>{nice(row.method)} · {nice(row.reference)}</span></div><div><span className={`admin-status-pill status-${String(row.status)}`}>{nice(row.status)}</span><span>{nice(row.created_at)}</span></div>
-          <div className="admin-review-actions"><Link href={`/admin/payments/${String(row.id)}`}>Review</Link>{row.status === "pending" && <><button onClick={() => void decide(row.id,"approve")}>Approve</button><button onClick={() => void decide(row.id,"needs_info")}>Request info</button><button onClick={() => void decide(row.id,"reject")}>Reject</button></>}</div>
+          <div className="admin-review-actions"><Link href={`/admin/payments/${String(row.id)}`}>Review</Link>{(row.status === "pending" || row.status === "needs_info") && <><button type="button" onClick={() => openDecision(row.id, row.student_name, "approve")}>Approve</button><button type="button" onClick={() => openDecision(row.id, row.student_name, "needs_info")}>Request resubmit</button><button type="button" className="admin-danger-outline-button" onClick={() => openDecision(row.id, row.student_name, "reject")}>Reject</button></>}</div>
         </article>)}</div>}
       </> : section === "content" ? <div className="admin-review-list">{rows.map((row) => <article className="admin-review-card" key={String(row.id)}>
         <div><strong>{nice(row.title)}</strong><span>{nice(row.subject)} · {nice(row.module)}</span><span>{nice(row.content_type)} · {row.is_free_preview ? "Free preview" : "Premium"}</span></div><div><span>{nice(row.university)}</span><span>{nice(row.file_name ?? "No file")}</span><span>{nice(row.mime_type)} · {row.file_size ? `${Math.ceil(Number(row.file_size)/1024)} KB` : "—"}</span></div><div><span className={`admin-status-pill status-${String(row.status)}`}>{nice(row.status)}</span><span>{nice(row.updated_at)}</span></div>
@@ -222,5 +391,56 @@ export function AdminOperations({ section }: { section: Section }) {
       </article>)}{!rows.length && <Table rows={[]} fields={[]} />}</div> : section === "access" ? <div className="admin-review-list">{rows.map(row=><article className="admin-review-card" key={String(row.id)}><div><strong>{String(row.full_name)}</strong><span>{String(row.email)} · {String(row.university)}</span><span>Payment: {nice(row.payment_amount)} {nice(row.payment_currency)} · {nice(row.payment_status)}</span><span>Granted: {nice(row.granted_at)} · {row.revoked===true?"Previously revoked":"Permanent access"}</span><Link href={`/admin/students/${String(row.id)}`}>Open student details</Link></div><div><span className={`admin-status-pill ${row.has_permanent_access?"status-approved":"status-archived"}`}>{row.has_permanent_access?"Permanent access active":row.revoked?"Historically revoked":"No access"}</span><span>Payment request: {nice(row.source_payment_request_id)}</span></div>{Array.isArray(row.revocation_history)&&(row.revocation_history as RecordItem[]).map((event,index)=><p key={index}>Historical revocation {nice(event.occurred_at)} by {nice(event.administrator)} · {String(event.reason??"")}</p>)}</article>)}{!rows.length&&<Table rows={[]} fields={[]}/>}</div> : <Table rows={rows} fields={[["When","occurred_at"],["Administrator","actor_email"],["Action","action"],["Target","target_type"],["Target ID","target_id"]]} />}
       {!busy && <div className="admin-pagination"><button disabled={page <= 1} onClick={() => setPage((n) => Math.max(1,n-1))}>Previous</button><span>Page {page} of {totalPages}</span><button disabled={page >= totalPages} onClick={() => setPage((n) => Math.min(totalPages,n+1))}>Next</button></div>}
     </>}
+    {decisionModal && (
+      <div className="admin-modal-backdrop" role="presentation" onClick={(e) => { if (e.target === e.currentTarget && !decisionBusy) setDecisionModal(null); }}>
+        <div className="admin-modal-panel" role="dialog" aria-modal="true" aria-labelledby="payment-decision-title">
+          <div className="admin-modal-header">
+            <div className="admin-modal-title-wrap">
+              <div>
+                <p className="admin-eyebrow">Payment decision · {decisionModal.studentName}</p>
+                <h2 id="payment-decision-title">
+                  {decisionModal.action === "approve"
+                    ? "Approve payment request?"
+                    : decisionModal.action === "reject"
+                      ? "Reject payment request?"
+                      : "Request payment resubmission?"}
+                </h2>
+              </div>
+            </div>
+            <button type="button" className="admin-modal-close" onClick={() => !decisionBusy && setDecisionModal(null)} aria-label="Close dialog">×</button>
+          </div>
+          <form className="admin-modal-form" onSubmit={(e) => void submitDecision(e)}>
+            {decisionModal.action === "approve" ? (
+              <p className="admin-confirm-copy">
+                Approving this payment will grant <strong>{decisionModal.studentName}</strong> permanent full-platform access.
+              </p>
+            ) : (
+              <label>
+                <span>Reason for student</span>
+                <input
+                  value={decisionReason}
+                  onChange={(e) => setDecisionReason(e.target.value)}
+                  minLength={3}
+                  maxLength={500}
+                  placeholder={decisionModal.action === "reject" ? "Explain why the payment was rejected" : "Explain what the student should resubmit"}
+                  autoFocus
+                  required
+                />
+              </label>
+            )}
+            <div className="admin-modal-actions">
+              <button type="button" className="admin-secondary-button" onClick={() => setDecisionModal(null)} disabled={decisionBusy}>Cancel</button>
+              <button
+                type="submit"
+                className={decisionModal.action === "reject" ? "admin-danger-button" : decisionModal.action === "needs_info" ? "admin-warning-button" : "admin-primary-button"}
+                disabled={decisionBusy}
+              >
+                {decisionBusy ? "Saving…" : decisionModal.action === "approve" ? "Approve payment" : decisionModal.action === "reject" ? "Reject payment" : "Request resubmit"}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    )}
   </main>;
 }

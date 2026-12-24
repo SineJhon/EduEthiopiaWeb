@@ -15,6 +15,7 @@ export const metadata: Metadata = {
   description: "A thoughtful place for Ethiopian university students to study, practice and keep moving forward.",
   icons: {
     icon: "/edu-ethiopia-logo.jpg",
+    shortcut: "/edu-ethiopia-logo.jpg",
     apple: "/edu-ethiopia-logo.jpg",
   },
 };

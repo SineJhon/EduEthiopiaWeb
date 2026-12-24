@@ -991,16 +991,20 @@ html[data-admin-theme="dark"] .admin-stat-icon-burgundy { background: #35111a; c
 
 .admin-student-directory-panel,
 .admin-student-detail-card {
-  overflow: hidden;
   border: 1px solid var(--admin-border);
   border-radius: var(--admin-radius-lg);
   background: var(--admin-surface);
   box-shadow: var(--admin-shadow-sm);
 }
 
+.admin-student-detail-card {
+  overflow: hidden;
+}
+
 .admin-student-search-bar {
   padding: 16px 20px;
   border-bottom: 1px solid var(--admin-outline);
+  border-radius: var(--admin-radius-lg) var(--admin-radius-lg) 0 0;
   background: linear-gradient(
     to bottom,
     color-mix(in srgb, var(--admin-primary-soft) 45%, var(--admin-surface)),
@@ -1146,35 +1150,202 @@ html[data-admin-theme="dark"] .admin-stat-icon-burgundy { background: #35111a; c
   flex: 0 1 170px;
 }
 
-.admin-student-date-group {
+.admin-date-field {
+  position: relative;
   display: grid;
   gap: 7px;
   min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
 }
 
-.admin-student-date-group legend {
-  padding: 0;
+.admin-date-label {
+  color: var(--admin-muted);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
-.admin-student-date-fields {
+.admin-date-trigger-wrap {
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
-.admin-student-date-fields select:nth-child(1) {
-  min-width: 112px;
+.admin-date-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 162px;
+  min-height: 40px;
+  padding: 0 11px;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-sm);
+  background: var(--admin-surface-raised);
+  color: var(--admin-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
-.admin-student-date-fields select:nth-child(2) {
-  min-width: 70px;
+.admin-date-trigger:hover,
+.admin-date-trigger.is-open {
+  border-color: color-mix(in srgb, var(--admin-primary) 45%, var(--admin-border));
 }
 
-.admin-student-date-fields select:nth-child(3) {
-  min-width: 82px;
+.admin-date-trigger:focus-visible {
+  outline: 3px solid var(--admin-primary);
+  outline-offset: 2px;
+}
+
+.admin-date-trigger-icon {
+  color: var(--admin-primary);
+  flex: 0 0 auto;
+}
+
+.admin-date-trigger-value {
+  flex: 1;
+  text-align: left;
+  font-weight: 600;
+}
+
+.admin-date-trigger-placeholder {
+  flex: 1;
+  text-align: left;
+  color: var(--admin-muted);
+}
+
+.admin-date-trigger-chevron {
+  color: var(--admin-muted);
+  flex: 0 0 auto;
+}
+
+.admin-date-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 45;
+  display: grid;
+  gap: 8px;
+  width: 244px;
+  padding: 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-md);
+  background: var(--admin-surface);
+  box-shadow: var(--admin-shadow-md);
+}
+
+.admin-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.admin-cal-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius-sm);
+  background: var(--admin-surface-raised);
+  color: var(--admin-text);
+  cursor: pointer;
+}
+
+.admin-cal-nav:hover {
+  border-color: var(--admin-primary);
+  color: var(--admin-primary);
+}
+
+.admin-cal-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 750;
+  color: var(--admin-text);
+}
+
+.admin-cal-title select {
+  min-height: 24px !important;
+  padding: 0 4px !important;
+  border: 1px solid transparent !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: var(--admin-primary) !important;
+  font-size: 12px !important;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.admin-cal-weekdays,
+.admin-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+}
+
+.admin-cal-weekdays span {
+  padding: 2px 0;
+  color: var(--admin-muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.admin-cal-day {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--admin-text);
+  font: inherit;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.admin-cal-day:hover {
+  background: var(--admin-primary-soft);
+  color: var(--admin-primary);
+}
+
+.admin-cal-day.is-today {
+  border-color: color-mix(in srgb, var(--admin-primary) 45%, var(--admin-border));
+}
+
+.admin-cal-day.is-selected {
+  background: var(--admin-primary);
+  color: #fff;
+  font-weight: 700;
+}
+
+.admin-cal-foot {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 6px;
+  border-top: 1px solid var(--admin-outline);
+}
+
+.admin-cal-foot button {
+  padding: 2px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--admin-primary);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-cal-foot button:hover {
+  text-decoration: underline;
 }
 
 .admin-student-date-clear {
@@ -1816,6 +1987,25 @@ html[data-admin-theme="dark"] .status-rejected,html[data-admin-theme="dark"] .st
 .admin-overview-error { padding: 12px 15px; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-sm); background: var(--admin-surface); color: var(--admin-muted); }
 .admin-receipt-preview { display:block; width:100%; min-height:440px; border:1px solid var(--admin-border); border-radius:var(--admin-radius-md); background:var(--admin-background); }
 .admin-payment-stat-grid { margin-block: 18px; }
+@media(min-width:1100px) { .admin-payment-stat-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } .admin-payment-stat-grid .admin-stat-card { padding: 16px; } .admin-payment-stat-grid .admin-stat-label { margin-top: 0; } .admin-payment-stat-grid .admin-stat-detail { min-height: 0; } }
+.admin-method-totals-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
+.admin-method-card { display: grid; gap: 16px; padding: 18px; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-md); background: var(--admin-surface-raised); }
+.admin-method-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.admin-method-brand { display: flex; align-items: center; gap: 12px; }
+.admin-method-brand > div { display: grid; gap: 2px; }
+.admin-method-brand strong { font-size: 15px; font-weight: 800; color: var(--admin-text); }
+.admin-method-brand span { font-size: 11px; color: var(--admin-muted); }
+.admin-method-logo { display: grid; width: 42px; height: 42px; flex: 0 0 42px; place-items: center; padding: 4px; overflow: hidden; border-radius: 12px; background: #fff; border: 1px solid var(--admin-border); }
+.admin-method-logo img { width: 100%; height: 100%; object-fit: contain; }
+.admin-method-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-top: 12px; border-top: 1px solid var(--admin-outline); }
+.admin-method-metrics > div { display: grid; gap: 4px; }
+.admin-method-metrics span { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--admin-muted); }
+.admin-method-metrics strong { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.admin-method-confirmed { color: #14643b; }
+.admin-method-pending { color: #8a6100; }
+html[data-admin-theme="dark"] .admin-method-confirmed { color: #8ee0ad; }
+html[data-admin-theme="dark"] .admin-method-pending { color: #f2cf72; }
+@media(max-width:720px) { .admin-method-totals-grid { grid-template-columns: 1fr; } }
 .admin-payment-method-card { display:grid; gap:12px; }
 .admin-payment-method-card .admin-operations-heading { align-items:center; }
 .admin-payment-method-card .admin-operations-heading h2 { margin:0; }

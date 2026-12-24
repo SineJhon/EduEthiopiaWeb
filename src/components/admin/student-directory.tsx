@@ -3,41 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Search, UsersRound, X } from "lucide-react";
+import { Search, UsersRound } from "lucide-react";
+import { DateSelector } from "@/components/admin/date-selector";
 import type { StudentDirectoryResult } from "@/lib/admin/students";
 
 type UniversityOption = { id: string; name: string };
 type StudentFilters = { from: string; to: string; access: string };
-
-const MONTHS = [
-  { value: "01", label: "January" },
-  { value: "02", label: "February" },
-  { value: "03", label: "March" },
-  { value: "04", label: "April" },
-  { value: "05", label: "May" },
-  { value: "06", label: "June" },
-  { value: "07", label: "July" },
-  { value: "08", label: "August" },
-  { value: "09", label: "September" },
-  { value: "10", label: "October" },
-  { value: "11", label: "November" },
-  { value: "12", label: "December" },
-];
-
-const CURRENT_YEAR = new Date().getFullYear();
-const YEARS = Array.from({ length: CURRENT_YEAR - 2019 }, (_, index) => String(CURRENT_YEAR - index));
-
-function daysInMonth(year: string, month: string) {
-  if (!month) return 31;
-  const y = year ? Number(year) : 2024;
-  return new Date(y, Number(month), 0).getDate();
-}
-
-function splitIsoDate(value: string) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) return { year: "", month: "", day: "" };
-  return { year: match[1], month: match[2], day: match[3] };
-}
 
 function directoryHref(
   page: number,
@@ -57,105 +28,6 @@ function directoryHref(
 
 function formatRegistrationDate(value: string) {
   return new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(value));
-}
-
-function DateSelector({
-  label,
-  name,
-  value,
-  onChange,
-}: {
-  label: string;
-  name: string;
-  value: string;
-  onChange: (next: string) => void;
-}) {
-  const [parts, setParts] = useState(() => splitIsoDate(value));
-
-  useEffect(() => {
-    setParts(splitIsoDate(value));
-  }, [value]);
-
-  const maxDays = daysInMonth(parts.year, parts.month);
-  const days = Array.from({ length: maxDays }, (_, index) => String(index + 1).padStart(2, "0"));
-
-  function updatePart(field: "month" | "day" | "year", nextVal: string) {
-    const updated = { ...parts, [field]: nextVal };
-    if (updated.day && Number(updated.day) > daysInMonth(updated.year, updated.month)) {
-      updated.day = String(daysInMonth(updated.year, updated.month)).padStart(2, "0");
-    }
-    setParts(updated);
-    if (updated.year && updated.month && updated.day) {
-      onChange(`${updated.year}-${updated.month}-${updated.day}`);
-    } else if (!updated.year && !updated.month && !updated.day) {
-      onChange("");
-    } else {
-      onChange("");
-    }
-  }
-
-  function clearDate() {
-    setParts({ year: "", month: "", day: "" });
-    onChange("");
-  }
-
-  const hasAnyPart = Boolean(parts.month || parts.day || parts.year);
-
-  return (
-    <fieldset className="admin-student-date-group">
-      <legend>{label}</legend>
-      <input type="hidden" name={name} value={value} />
-      <div className="admin-student-date-fields">
-        <select
-          aria-label={`${label} month`}
-          value={parts.month}
-          onChange={(e) => updatePart("month", e.target.value)}
-        >
-          <option value="">Month</option>
-          {MONTHS.map((m) => (
-            <option key={m.value} value={m.value}>
-              {m.label}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label={`${label} day`}
-          value={parts.day}
-          onChange={(e) => updatePart("day", e.target.value)}
-        >
-          <option value="">Day</option>
-          {days.map((d) => (
-            <option key={d} value={d}>
-              {Number(d)}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label={`${label} year`}
-          value={parts.year}
-          onChange={(e) => updatePart("year", e.target.value)}
-        >
-          <option value="">Year</option>
-          {YEARS.map((y) => (
-            <option key={y} value={y}>
-              {y}
-            </option>
-          ))}
-        </select>
-        {hasAnyPart && (
-          <button
-            type="button"
-            className="admin-student-date-clear"
-            onClick={clearDate}
-            aria-label={`Clear ${label.toLowerCase()}`}
-            title="Clear date"
-          >
-            <X size={13} aria-hidden="true" />
-          </button>
-        )}
-      </div>
-    </fieldset>
-  );
 }
 
 export function StudentDirectory({
