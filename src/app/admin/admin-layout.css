@@ -2057,6 +2057,34 @@ html[data-admin-theme="dark"] .admin-switch.is-inactive { background: #36171d; b
 .admin-method-readonly dt { font-size: 10px; font-weight: 750; letter-spacing: .05em; text-transform: uppercase; color: var(--admin-muted); }
 .admin-method-readonly dd { margin: 0; font-size: 14px; font-weight: 700; color: var(--admin-text); overflow-wrap: anywhere; }
 @media(max-width:520px) { .admin-method-readonly { grid-template-columns: 1fr; } }
+.admin-password-input-wrap { position: relative; display: flex; align-items: center; }
+.admin-password-input-wrap input { padding-right: 42px; }
+.admin-password-eye { position: absolute; right: 6px; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: var(--admin-radius-sm); background: transparent; color: var(--admin-muted); cursor: pointer; transition: color 150ms ease, background 150ms ease; }
+.admin-password-eye:hover { color: var(--admin-text); background: color-mix(in srgb, var(--admin-border) 45%, transparent); }
+.admin-password-strength { display: grid; gap: 8px; padding: 11px 12px; border: 1px solid var(--admin-outline); border-radius: var(--admin-radius-sm); background: var(--admin-surface-raised); }
+.admin-password-meter { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.admin-password-bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; flex: 1; }
+.admin-password-bars span { height: 5px; border-radius: 999px; background: var(--admin-border); transition: background 180ms ease; }
+.admin-password-bars span.is-level-1 { background: #c93b4b; }
+.admin-password-bars span.is-level-2 { background: #c48800; }
+.admin-password-bars span.is-level-3 { background: #1c854e; }
+.admin-password-strength-label { font-size: 11px; font-weight: 750; color: var(--admin-muted); }
+.admin-password-strength-label.is-level-1 { color: #b43242; }
+.admin-password-strength-label.is-level-2 { color: #9a6c00; }
+.admin-password-strength-label.is-level-3 { color: #14643b; }
+html[data-admin-theme="dark"] .admin-password-strength-label.is-level-1 { color: #f29ca8; }
+html[data-admin-theme="dark"] .admin-password-strength-label.is-level-2 { color: #f2cf72; }
+html[data-admin-theme="dark"] .admin-password-strength-label.is-level-3 { color: #8ee0ad; }
+.admin-password-rules { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--admin-muted); }
+.admin-password-rules li { display: inline-flex; align-items: center; gap: 6px; transition: color 150ms ease; }
+.admin-password-rules li.is-met { color: #14643b; font-weight: 650; }
+html[data-admin-theme="dark"] .admin-password-rules li.is-met { color: #8ee0ad; }
+.admin-password-confirm-group { display: grid; gap: 6px; }
+.admin-password-feedback { margin: 0; font-size: 12px; font-weight: 650; }
+.admin-password-feedback.is-mismatch { color: #b43242; }
+.admin-password-feedback.is-match { color: #14643b; }
+html[data-admin-theme="dark"] .admin-password-feedback.is-mismatch { color: #f29ca8; }
+html[data-admin-theme="dark"] .admin-password-feedback.is-match { color: #8ee0ad; }
 @media(max-width:620px) { .admin-receipt-preview { min-height:300px; } .admin-payment-stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:900px) { .admin-overview-tables { grid-template-columns: 1fr; } }
 html[data-admin-theme="dark"] .admin-alert-error { background: #351d1d; color: #ffc7c7; border-color: #6b3434; }
