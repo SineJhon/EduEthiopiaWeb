@@ -17,12 +17,9 @@ export async function GET(request: Request) {
   } catch (error) { return apiErrorResponse(error); }
 }
 
-export async function PATCH(request: Request) {
-  try {
-    const actor = await apiActor(request, "admin"), body = await request.json().catch(() => null) as Record<string, unknown> | null;
-    if (typeof body?.id !== "string" || typeof body.name !== "string" || body.name.trim().length < 2 || body.name.trim().length > 120 || typeof body.university_id !== "string") return apiValidation("Student profile values are invalid.");
-    const { error } = await platformRpc(actor.supabase).rpc("admin_update_student_profile", { p_student_id: body.id, p_full_name: body.name.trim(), p_university_id: body.university_id });
-    if (error) return apiValidation("Student profile could not be updated.");
-    return Response.json({ ok: true }, { headers: { "Cache-Control": "private, no-store" } });
-  } catch (error) { return apiErrorResponse(error); }
+export async function PATCH() {
+  return Response.json(
+    { error: "Student profile editing is disabled." },
+    { status: 405, headers: { "Cache-Control": "private, no-store" } },
+  );
 }
