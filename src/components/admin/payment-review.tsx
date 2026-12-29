@@ -106,9 +106,9 @@ export function PaymentReview({ id }: { id: string }) {
         onClearNotice={() => setNotice("")}
       />
 
-      <Link className="admin-student-back-link" href="/admin/payments">
+      <Link className="admin-student-back-link" href="/admin/payment-applications">
         <ArrowLeft size={14} aria-hidden="true" />
-        <span>Back to payments</span>
+        <span>Back to payment applications</span>
       </Link>
 
       <div className="admin-operations-heading">

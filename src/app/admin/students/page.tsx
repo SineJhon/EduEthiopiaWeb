@@ -3,7 +3,6 @@ import { getStudentDirectory } from "@/lib/admin/students";
 import { StudentDirectory } from "@/components/admin/student-directory";
 
 const PAGE_SIZE = 25;
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function scalar(value: string | string[] | undefined) {
   return typeof value === "string" ? value : "";
@@ -18,22 +17,22 @@ function requestedPage(value: string) {
 export default async function StudentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ search?: string | string[]; university?: string | string[]; page?: string | string[]; from?: string | string[]; to?: string | string[]; access?: string | string[] }>;
+  searchParams: Promise<{ search?: string | string[]; page?: string | string[] }>;
 }) {
   const [admin, params] = await Promise.all([requireAdmin(), searchParams]);
   const search = scalar(params.search).trim().slice(0, 100);
-  const requestedUniversity = scalar(params.university);
-  const universityId = UUID_PATTERN.test(requestedUniversity) ? requestedUniversity : "";
   const page = requestedPage(scalar(params.page));
-  const from = /^\d{4}-\d{2}-\d{2}$/.test(scalar(params.from)) ? scalar(params.from) : "";
-  const to = /^\d{4}-\d{2}-\d{2}$/.test(scalar(params.to)) ? scalar(params.to) : "";
-  const access = ["all", "with_access", "without_access"].includes(scalar(params.access)) ? scalar(params.access) : "all";
 
-  const [directory, universitiesResult] = await Promise.all([
-    getStudentDirectory(admin.supabase, { page, pageSize: PAGE_SIZE, search, universityId: universityId || null, from: from || null, to: to || null, access, payment: "all" }),
-    admin.supabase.from("universities").select("id,name").eq("active", true).order("name"),
-  ]);
+  const directory = await getStudentDirectory(admin.supabase, {
+    page,
+    pageSize: PAGE_SIZE,
+    search,
+    universityId: null,
+    from: null,
+    to: null,
+    access: "all",
+    payment: "all",
+  });
 
-  if (universitiesResult.error) throw new Error("University filters are temporarily unavailable.");
-  return <StudentDirectory directory={directory} search={search} universityId={universityId} universities={universitiesResult.data} filters={{from,to,access}} />;
+  return <StudentDirectory directory={directory} search={search} />;
 }

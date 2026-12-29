@@ -4,24 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Search, UsersRound } from "lucide-react";
-import { DateSelector } from "@/components/admin/date-selector";
 import type { StudentDirectoryResult } from "@/lib/admin/students";
 
-type UniversityOption = { id: string; name: string };
-type StudentFilters = { from: string; to: string; access: string };
-
-function directoryHref(
-  page: number,
-  search: string,
-  universityId: string,
-  filters: StudentFilters,
-) {
+function directoryHref(page: number, search: string) {
   const query = new URLSearchParams();
   if (search) query.set("search", search);
-  if (universityId) query.set("university", universityId);
-  if (filters.from) query.set("from", filters.from);
-  if (filters.to) query.set("to", filters.to);
-  if (filters.access && filters.access !== "all") query.set("access", filters.access);
   query.set("page", String(page));
   return `/admin/students?${query.toString()}`;
 }
@@ -33,31 +20,17 @@ function formatRegistrationDate(value: string) {
 export function StudentDirectory({
   directory,
   search,
-  universityId,
-  universities,
-  filters,
 }: {
   directory: StudentDirectoryResult;
   search: string;
-  universityId: string;
-  universities: UniversityOption[];
-  filters: StudentFilters;
 }) {
   const router = useRouter();
   const [searchValue, setSearchValue] = useState(search);
-  const [universityValue, setUniversityValue] = useState(universityId);
-  const [fromValue, setFromValue] = useState(filters.from);
-  const [toValue, setToValue] = useState(filters.to);
-  const [accessValue, setAccessValue] = useState(filters.access);
   const isFirstRender = useRef(true);
 
   useEffect(() => {
     setSearchValue(search);
-    setUniversityValue(universityId);
-    setFromValue(filters.from);
-    setToValue(filters.to);
-    setAccessValue(filters.access);
-  }, [search, universityId, filters.from, filters.to, filters.access]);
+  }, [search]);
 
   useEffect(() => {
     if (isFirstRender.current) {
@@ -69,37 +42,21 @@ export function StudentDirectory({
     if (trimmed === search) return;
 
     const timer = window.setTimeout(() => {
-      router.replace(
-        directoryHref(1, trimmed, universityId, filters),
-        { scroll: false },
-      );
+      router.replace(directoryHref(1, trimmed), { scroll: false });
     }, 300);
 
     return () => window.clearTimeout(timer);
-  }, [searchValue, search, universityId, filters, router]);
+  }, [searchValue, search, router]);
 
   function handleSearchSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    router.push(directoryHref(1, searchValue.trim(), universityId, filters));
-  }
-
-  function handleFilterSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    router.push(
-      directoryHref(1, searchValue.trim(), universityValue, {
-        from: fromValue,
-        to: toValue,
-        access: accessValue,
-      }),
-    );
+    router.push(directoryHref(1, searchValue.trim()));
   }
 
   const pageCount = Math.max(Math.ceil(directory.total_count / directory.page_size), 1);
   const firstResult = directory.total_count === 0 ? 0 : (directory.page - 1) * directory.page_size + 1;
   const lastResult = Math.min(directory.page * directory.page_size, directory.total_count);
-  const hasActiveFilters = Boolean(
-    search || universityId || filters.from || filters.to || (filters.access && filters.access !== "all"),
-  );
+  const hasSearch = Boolean(search);
 
   return (
     <main className="admin-content admin-students" aria-labelledby="student-directory-title">
@@ -115,13 +72,13 @@ export function StudentDirectory({
           </span>
           <div>
             <strong>{new Intl.NumberFormat("en").format(directory.total_count)}</strong>
-            <span>{hasActiveFilters ? "Matching students" : "Total students"}</span>
+            <span>{hasSearch ? "Matching students" : "Total students"}</span>
           </div>
         </div>
       </header>
 
       <section className="admin-student-directory-panel" aria-label="Student directory results">
-        <form className="admin-student-search-bar" action="/admin/students" method="get" onSubmit={handleSearchSubmit}>
+        <form className="admin-student-search-bar admin-university-search-bar" action="/admin/students" method="get" onSubmit={handleSearchSubmit}>
           <div className="admin-student-search">
             <label htmlFor="admin-student-search-input">Search students</label>
             <div className="admin-student-search-box">
@@ -141,52 +98,14 @@ export function StudentDirectory({
               </button>
             </div>
           </div>
-        </form>
-
-        <form className="admin-student-filters" action="/admin/students" method="get" onSubmit={handleFilterSubmit}>
-          <label className="admin-student-university-filter">
-            <span>University</span>
-            <select
-              name="university"
-              value={universityValue}
-              onChange={(e) => setUniversityValue(e.target.value)}
-            >
-              <option value="">All universities</option>
-              {universities.map((university) => (
-                <option key={university.id} value={university.id}>
-                  {university.name}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <DateSelector label="Registered from" name="from" value={fromValue} onChange={setFromValue} />
-          <DateSelector label="Registered to" name="to" value={toValue} onChange={setToValue} />
-
-          <label className="admin-student-access-filter">
-            <span>Access type</span>
-            <select
-              name="access"
-              value={accessValue}
-              onChange={(e) => setAccessValue(e.target.value)}
-            >
-              <option value="all">All students</option>
-              <option value="with_access">Full access</option>
-              <option value="without_access">No access</option>
-            </select>
-          </label>
-
-          <div className="admin-student-filter-actions">
-            <button className="admin-student-filter-button" type="submit">Apply filters</button>
-            {hasActiveFilters && <Link className="admin-student-clear-link" href="/admin/students">Clear</Link>}
-          </div>
+          {hasSearch && <Link className="admin-student-clear-link" href="/admin/students">Clear</Link>}
         </form>
 
         {directory.items.length === 0 ? (
           <div className="admin-student-empty" role="status">
             <span className="admin-student-empty-mark" aria-hidden="true">—</span>
-            <h2>{hasActiveFilters ? "No matching students" : "No students registered yet"}</h2>
-            <p>{hasActiveFilters ? "Try another search term or filter selection." : "Student profiles will appear here after registration."}</p>
+            <h2>{hasSearch ? "No matching students" : "No students registered yet"}</h2>
+            <p>{hasSearch ? "Try another search term or clear your search." : "Student profiles will appear here after registration."}</p>
           </div>
         ) : (
           <>
@@ -224,13 +143,13 @@ export function StudentDirectory({
               <p>Showing {firstResult}–{lastResult} of {new Intl.NumberFormat("en").format(directory.total_count)}</p>
               <nav aria-label="Student directory pages">
                 {directory.page > 1 ? (
-                  <Link href={directoryHref(directory.page - 1, search, universityId, filters)}>Previous</Link>
+                  <Link href={directoryHref(directory.page - 1, search)}>Previous</Link>
                 ) : (
                   <span aria-disabled="true">Previous</span>
                 )}
                 <span className="admin-student-page-count">Page {directory.page} of {pageCount}</span>
                 {directory.page < pageCount ? (
-                  <Link href={directoryHref(directory.page + 1, search, universityId, filters)}>Next</Link>
+                  <Link href={directoryHref(directory.page + 1, search)}>Next</Link>
                 ) : (
                   <span aria-disabled="true">Next</span>
                 )}
