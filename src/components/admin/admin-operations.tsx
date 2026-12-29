@@ -324,12 +324,11 @@ export function AdminOperations({ section }: { section: Section }) {
   const totalPages = Math.max(1, Math.ceil(total / 25));
   return <main className="admin-content admin-operations" aria-labelledby="admin-operations-title">
     <AdminToastStack error={error} notice={notice} onClearError={() => setError("")} onClearNotice={() => setNotice("")} />
-    <p className="admin-eyebrow">Administration / {titles[section]}</p>
-    <div className="admin-operations-heading"><div><h1 id="admin-operations-title">{titles[section]}</h1><p>{section === "payments" ? "Overview of approved revenue, pending balances, and payment method totals." : section === "payment-applications" ? "Accept, reject, or request resubmission for student payment applications." : "Manage this area using the platform’s protected administration tools."}</p></div>
+    <div className="admin-operations-heading"><div><p className="admin-eyebrow">Administration / {titles[section]}</p><h1 id="admin-operations-title">{titles[section]}</h1></div>
       {section === "payments" && <Link className="admin-add-button" href="/admin/payment-applications"><span>Payment applications</span><ArrowUpRight size={15} aria-hidden="true" /></Link>}</div>
     {section === "payments" ? <>
       <div className="admin-stat-grid admin-payment-stat-grid">{[["Approved total",`${nice(paymentStats.approved_value)} ETB`],["Pending value",`${nice(paymentStats.pending_value)} ETB`],["Approved count",nice(paymentStats.approved_count)],["Rejected count",nice(paymentStats.rejected_count)],["Active permanent access",nice(paymentStats.active_permanent_access)]].map(([label,value])=><article className="admin-stat-card" key={label}><p className="admin-stat-label">{label}</p><p className="admin-stat-value">{value}</p></article>)}</div>
-      <section className="admin-operation-card"><h2>Approved and pending totals by method</h2><div className="admin-method-totals-grid">{Array.isArray(paymentStats.by_method)&&(paymentStats.by_method as RecordItem[]).map(item=>{const m = String(item.method); return <article className="admin-method-card" key={m}><div className="admin-method-card-head"><div className="admin-method-brand"><PaymentMethodLogo method={m} /><div><strong>{m}</strong><span>{m === "CBE" ? "Commercial Bank of Ethiopia" : "Ethio telecom mobile money"}</span></div></div><span className="admin-status-pill status-approved">{nice(item.approved_count)} approved</span></div><div className="admin-method-metrics"><div><span>Confirmed revenue</span><strong className="admin-method-confirmed">{nice(item.approved_value)} ETB</strong></div><div><span>Pending review</span><strong className="admin-method-pending">{nice(item.pending_value)} ETB</strong></div></div></article>;})}</div></section>
+      <section className="admin-operation-card"><h2>Approved and pending totals by method</h2><div className="admin-method-totals-grid">{Array.isArray(paymentStats.by_method)&&(paymentStats.by_method as RecordItem[]).map(item=>{const m = String(item.method); return <article className="admin-method-card" key={m}><div className="admin-method-card-head"><div className="admin-method-brand"><PaymentMethodLogo method={m} /><div><strong>{m}</strong></div></div><span className="admin-status-pill status-approved">{nice(item.approved_count)} approved</span></div><div className="admin-method-metrics"><div><span>Confirmed</span><strong className="admin-method-confirmed">{nice(item.approved_value)} ETB</strong></div><div><span>Pending</span><strong className="admin-method-pending">{nice(item.pending_value)} ETB</strong></div></div></article>;})}</div></section>
     </> : section === "settings" ? <section className="admin-operation-grid" aria-label="Payment accounts">
       {methods.map((method) => {
         const isActive = method.active === true;
@@ -342,7 +341,6 @@ export function AdminOperations({ section }: { section: Section }) {
                 <PaymentMethodLogo method={m} />
                 <div>
                   <h2>{m}</h2>
-                  <span>{isActive ? "Visible in student app" : "Hidden from student app"}</span>
                 </div>
               </div>
               <button
@@ -528,18 +526,12 @@ export function AdminOperations({ section }: { section: Section }) {
           <p className="admin-confirm-copy">
             {methodPasswordModal.mode === "toggle" ? (
               methodPasswordModal.active ? (
-                <>
-                  Activating <strong>{String(methodPasswordModal.method.method)}</strong> will make it visible to students in the app. Enter your administrator password to confirm.
-                </>
+                <>Make <strong>{String(methodPasswordModal.method.method)}</strong> active in the app?</>
               ) : (
-                <>
-                  Deactivating <strong>{String(methodPasswordModal.method.method)}</strong> will hide it from students in the app. Enter your administrator password to confirm.
-                </>
+                <>Hide <strong>{String(methodPasswordModal.method.method)}</strong> from the app?</>
               )
             ) : (
-              <>
-                Updating <strong>{String(methodPasswordModal.method.method)}</strong> changes the payment details shown to students in the app. Enter your administrator password to confirm.
-              </>
+              <>Save changes to <strong>{String(methodPasswordModal.method.method)}</strong>?</>
             )}
           </p>
           {methodPasswordError && (
@@ -592,7 +584,7 @@ export function AdminOperations({ section }: { section: Section }) {
           <form className="admin-modal-form" onSubmit={(e) => void submitDecision(e)}>
             {decisionModal.action === "approve" ? (
               <p className="admin-confirm-copy">
-                Approving this payment will grant <strong>{decisionModal.studentName}</strong> permanent full-platform access.
+                Grant permanent access to <strong>{decisionModal.studentName}</strong>?
               </p>
             ) : (
               <label>

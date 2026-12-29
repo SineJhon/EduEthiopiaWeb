@@ -220,7 +220,6 @@ export function UniversityManagement({ initial }: { initial: Result }) {
         <div>
           <p className="admin-eyebrow">Administration / Universities</p>
           <h1>Universities</h1>
-          <p>Maintain the active university choices used by student registration and profile refresh.</p>
         </div>
         <button type="button" className="admin-add-button" onClick={openAddModal}>
           <Plus size={16} aria-hidden="true" />
@@ -375,7 +374,7 @@ export function UniversityManagement({ initial }: { initial: Result }) {
             {addConfirm ? (
               <form className="admin-modal-form" onSubmit={(e) => void createUniversity(e)}>
                 <p className="admin-confirm-copy">
-                  Adding <strong>{addName.trim()}</strong> will make it available in the universities list. Enter your administrator password to confirm.
+                  Add <strong>{addName.trim()}</strong>?
                 </p>
                 <label>
                   <span>Administrator password</span>
@@ -535,25 +534,13 @@ export function UniversityManagement({ initial }: { initial: Result }) {
               <form className="admin-modal-form" onSubmit={(e) => void submitConfirmedAction(e)}>
                 <p className="admin-confirm-copy">
                   {confirmMode === "delete" ? (
-                    <>
-                      You are about to permanently delete <strong>{managing.name}</strong>.
-                      Universities with linked students or educational content cannot be deleted.
-                    </>
+                    <>Permanently delete <strong>{managing.name}</strong>?</>
                   ) : confirmMode === "deactivate" ? (
-                    <>
-                      Deactivating <strong>{managing.name}</strong> will hide it from new student
-                      registrations. Existing student profiles will retain this university.
-                    </>
+                    <>Deactivate <strong>{managing.name}</strong>?</>
                   ) : confirmMode === "activate" ? (
-                    <>
-                      Activating <strong>{managing.name}</strong> will make it visible for student
-                      registration.
-                    </>
+                    <>Activate <strong>{managing.name}</strong>?</>
                   ) : (
-                    <>
-                      Updating the university name to <strong>{editName.trim()}</strong> affects
-                      student profiles and registration options.
-                    </>
+                    <>Save name as <strong>{editName.trim()}</strong>?</>
                   )}
                 </p>
                 <label>

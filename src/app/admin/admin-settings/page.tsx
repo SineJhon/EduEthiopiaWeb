@@ -20,7 +20,6 @@ export default async function AdministratorSettingsPage() {
         <div>
           <p className="admin-eyebrow">Administration / Administrator settings</p>
           <h1 id="administrator-settings-title">Administrator settings</h1>
-          <p>Review your administrator account and manage your password.</p>
         </div>
         <AdminPasswordButton />
       </div>

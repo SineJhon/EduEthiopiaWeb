@@ -64,7 +64,6 @@ export function StudentDirectory({
         <div>
           <p className="admin-eyebrow">Administration / Students</p>
           <h1 id="student-directory-title">Student directory</h1>
-          <p>Browse registered student profiles and their university details.</p>
         </div>
         <div className="admin-students-count" aria-live="polite">
           <span className="admin-students-count-icon" aria-hidden="true">

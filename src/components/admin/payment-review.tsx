@@ -259,7 +259,7 @@ export function PaymentReview({ id }: { id: string }) {
             <form className="admin-modal-form" onSubmit={(e) => void submitDecision(e)}>
               {decisionAction === "approve" ? (
                 <p className="admin-confirm-copy">
-                  Approving this payment will grant the student permanent full-platform access.
+                  Grant permanent access to this student?
                 </p>
               ) : (
                 <label>
