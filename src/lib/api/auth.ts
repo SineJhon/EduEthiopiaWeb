@@ -87,3 +87,22 @@ export function apiErrorResponse(error: unknown) {
 export function apiValidation(message: string, status = 400) {
   return NextResponse.json({ error: { code: "validation_error", message } }, { status });
 }
+
+export async function verifyAdminPassword(email: string, password: string): Promise<Response | null> {
+  if (!password) {
+    return apiValidation("Administrator password is required to save changes.");
+  }
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key) {
+    return apiValidation("Authentication is temporarily unavailable.", 503);
+  }
+  const verifyClient = createSupabaseClient<Database>(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  const { error } = await verifyClient.auth.signInWithPassword({ email, password });
+  if (error) {
+    return apiValidation("Incorrect administrator password.", 403);
+  }
+  return null;
+}

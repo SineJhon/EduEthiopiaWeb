@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, Building2, CircleDashed, Plus, Search, Trash2, X } from "lucide-react";
+import { AlertTriangle, Building2, CircleDashed, Plus, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { AdminToastStack } from "@/components/admin/admin-toast";
 
 type University = {
@@ -19,18 +19,17 @@ type Result = {
   items: University[];
 };
 
-type ConfirmAction = {
-  type: "deactivate" | "delete";
-  university: University;
-};
-
 export function UniversityManagement({ initial }: { initial: Result }) {
   const [data, setData] = useState(initial);
   const [search, setSearch] = useState("");
-  const [name, setName] = useState("");
-  const [editing, setEditing] = useState<string | null>(null);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const [addName, setAddName] = useState("");
+  const [addConfirm, setAddConfirm] = useState(false);
+  const [addPassword, setAddPassword] = useState("");
+  const [managing, setManaging] = useState<University | null>(null);
+  const [editName, setEditName] = useState("");
+  const [confirmMode, setConfirmMode] = useState<"save" | "activate" | "deactivate" | "delete" | null>(null);
+  const [adminPassword, setAdminPassword] = useState("");
   const [error, setError] = useState("");
   const [modalError, setModalError] = useState("");
   const [notice, setNotice] = useState("");
@@ -43,7 +42,9 @@ export function UniversityManagement({ initial }: { initial: Result }) {
       { cache: "no-store" },
     );
     if (response.ok) {
-      setData((await response.json()) as Result);
+      const next = (await response.json()) as Result;
+      setData(next);
+      setManaging((prev) => (prev ? next.items.find((item) => item.id === prev.id) ?? null : null));
     } else {
       setError("University list could not be loaded.");
     }
@@ -59,40 +60,58 @@ export function UniversityManagement({ initial }: { initial: Result }) {
   }, [search, load]);
 
   useEffect(() => {
-    if (!modalOpen && !confirmAction) return;
+    if (!addOpen && !managing) return;
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape" && !busy) {
-        setModalOpen(false);
-        setConfirmAction(null);
+        setAddOpen(false);
+        setManaging(null);
+        setConfirmMode(null);
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [modalOpen, confirmAction, busy]);
+  }, [addOpen, managing, busy]);
 
   function openAddModal() {
-    setEditing(null);
-    setName("");
+    setAddName("");
+    setAddConfirm(false);
+    setAddPassword("");
     setModalError("");
-    setModalOpen(true);
+    setAddOpen(true);
   }
 
-  function openEditModal(row: University) {
-    setEditing(row.id);
-    setName(row.name);
-    setModalError("");
-    setModalOpen(true);
-  }
-
-  function closeModal() {
+  function closeAddModal() {
     if (busy) return;
-    setModalOpen(false);
-    setEditing(null);
-    setName("");
+    setAddOpen(false);
+    setAddName("");
+    setAddConfirm(false);
+    setAddPassword("");
     setModalError("");
   }
 
-  async function save(event: React.FormEvent) {
+  function openManageModal(row: University) {
+    setManaging(row);
+    setEditName(row.name);
+    setConfirmMode(null);
+    setAdminPassword("");
+    setModalError("");
+  }
+
+  function closeManageModal() {
+    if (busy) return;
+    setManaging(null);
+    setConfirmMode(null);
+    setAdminPassword("");
+    setModalError("");
+  }
+
+  function enterConfirm(mode: "save" | "activate" | "deactivate" | "delete") {
+    setModalError("");
+    setAdminPassword("");
+    setConfirmMode(mode);
+  }
+
+  async function createUniversity(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
     setModalError("");
@@ -100,56 +119,85 @@ export function UniversityManagement({ initial }: { initial: Result }) {
     const response = await fetch("/api/admin/universities", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: editing, name }),
+      body: JSON.stringify({ id: null, name: addName, password: addPassword }),
     });
     setBusy(false);
     if (!response.ok) {
-      setModalError("University could not be saved. Check the name for duplicates.");
+      const payload = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+      setModalError(payload?.error?.message ?? "University could not be saved. Check the name for duplicates.");
       return;
     }
-    const wasEditing = Boolean(editing);
-    setName("");
-    setEditing(null);
-    setModalOpen(false);
-    setNotice(wasEditing ? "University updated." : "University added.");
+    setAddName("");
+    setAddConfirm(false);
+    setAddPassword("");
+    setAddOpen(false);
+    setNotice("University added.");
     await load(data.page, search);
   }
 
-  async function setUniversityActive(row: University, active: boolean) {
+  async function submitConfirmedAction(event: React.FormEvent) {
+    event.preventDefault();
+    if (!managing || !confirmMode) return;
     setBusy(true);
+    setModalError("");
     setError("");
-    const response = await fetch("/api/admin/universities", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: row.id, active, confirm: !active }),
-    });
-    setBusy(false);
-    if (!response.ok) {
-      setError("University status could not be updated.");
+
+    if (confirmMode === "save") {
+      const response = await fetch("/api/admin/universities", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: managing.id, name: editName, password: adminPassword }),
+      });
+      setBusy(false);
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+        setModalError(payload?.error?.message ?? "University could not be updated.");
+        return;
+      }
+      setConfirmMode(null);
+      setAdminPassword("");
+      setNotice("University name updated.");
+      await load(data.page, search);
       return;
     }
-    setConfirmAction(null);
-    setNotice(active ? `${row.name} activated.` : `${row.name} deactivated.`);
-    await load(data.page, search);
-  }
 
-  async function deleteUniversity(row: University) {
-    setBusy(true);
-    setError("");
+    if (confirmMode === "activate" || confirmMode === "deactivate") {
+      const active = confirmMode === "activate";
+      const response = await fetch("/api/admin/universities", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: managing.id, active, confirm: !active, password: adminPassword }),
+      });
+      setBusy(false);
+      if (!response.ok) {
+        const payload = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+        setModalError(payload?.error?.message ?? "University status could not be updated.");
+        return;
+      }
+      const uniName = managing.name;
+      setConfirmMode(null);
+      setAdminPassword("");
+      setNotice(active ? `${uniName} activated.` : `${uniName} deactivated.`);
+      await load(data.page, search);
+      return;
+    }
+
     const response = await fetch("/api/admin/universities", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: row.id, confirm: true }),
+      body: JSON.stringify({ id: managing.id, confirm: true, password: adminPassword }),
     });
     setBusy(false);
     if (!response.ok) {
-      const payload = (await response.json().catch(() => null)) as { error?: string } | null;
-      setConfirmAction(null);
-      setError(payload?.error ?? "University could not be deleted.");
+      const payload = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+      setModalError(payload?.error?.message ?? "University could not be deleted.");
       return;
     }
-    setConfirmAction(null);
-    setNotice(`${row.name} deleted.`);
+    const uniName = managing.name;
+    setConfirmMode(null);
+    setAdminPassword("");
+    setManaging(null);
+    setNotice(`${uniName} deleted.`);
     const nextPage = data.items.length === 1 && data.page > 1 ? data.page - 1 : data.page;
     await load(nextPage, search);
   }
@@ -228,31 +276,15 @@ export function UniversityManagement({ initial }: { initial: Result }) {
                   <td>{row.student_count}</td>
                   <td>{new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(row.created_at))}</td>
                   <td>
-                    <div className="admin-review-actions">
-                      <button type="button" onClick={() => openEditModal(row)}>
-                        Edit
-                      </button>
-                      {row.active ? (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmAction({ type: "deactivate", university: row })}
-                        >
-                          Deactivate
-                        </button>
-                      ) : (
-                        <button type="button" onClick={() => void setUniversityActive(row, true)}>
-                          Activate
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className="admin-danger-outline-button"
-                        onClick={() => setConfirmAction({ type: "delete", university: row })}
-                      >
-                        <Trash2 size={13} aria-hidden="true" />
-                        <span>Delete</span>
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      className="admin-manage-button"
+                      onClick={() => openManageModal(row)}
+                      aria-label={`Manage ${row.name}`}
+                      title={`Manage ${row.name}`}
+                    >
+                      <SlidersHorizontal size={15} aria-hidden="true" />
+                    </button>
                   </td>
                 </tr>
               ))}
@@ -300,19 +332,19 @@ export function UniversityManagement({ initial }: { initial: Result }) {
         </button>
       </nav>
 
-      {modalOpen && (
+      {addOpen && (
         <div
           className="admin-modal-backdrop"
           role="presentation"
           onClick={(e) => {
-            if (e.target === e.currentTarget) closeModal();
+            if (e.target === e.currentTarget) closeAddModal();
           }}
         >
           <div
             className="admin-modal-panel"
             role="dialog"
             aria-modal="true"
-            aria-labelledby="university-modal-title"
+            aria-labelledby="university-add-title"
           >
             <div className="admin-modal-header">
               <div className="admin-modal-title-wrap">
@@ -320,14 +352,14 @@ export function UniversityManagement({ initial }: { initial: Result }) {
                   <Building2 size={18} />
                 </span>
                 <div>
-                  <p className="admin-eyebrow">{editing ? "Update record" : "New record"}</p>
-                  <h2 id="university-modal-title">{editing ? "Edit university" : "Add university"}</h2>
+                  <p className="admin-eyebrow">{addConfirm ? "Security verification" : "New record"}</p>
+                  <h2 id="university-add-title">{addConfirm ? "Confirm adding university" : "Add university"}</h2>
                 </div>
               </div>
               <button
                 type="button"
                 className="admin-modal-close"
-                onClick={closeModal}
+                onClick={closeAddModal}
                 aria-label="Close dialog"
               >
                 <X size={16} aria-hidden="true" />
@@ -340,115 +372,283 @@ export function UniversityManagement({ initial }: { initial: Result }) {
               </div>
             )}
 
-            <form className="admin-modal-form" onSubmit={(e) => void save(e)}>
-              <label>
-                <span>University name</span>
-                <input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  minLength={2}
-                  maxLength={160}
-                  placeholder="e.g. Addis Ababa University"
-                  autoFocus
-                  required
-                />
-              </label>
-              <div className="admin-modal-actions">
-                <button type="button" className="admin-secondary-button" onClick={closeModal} disabled={busy}>
-                  Cancel
-                </button>
-                <button type="submit" className="admin-primary-button" disabled={busy}>
-                  {busy ? "Saving…" : editing ? "Save changes" : "Add university"}
-                </button>
-              </div>
-            </form>
+            {addConfirm ? (
+              <form className="admin-modal-form" onSubmit={(e) => void createUniversity(e)}>
+                <p className="admin-confirm-copy">
+                  Adding <strong>{addName.trim()}</strong> will make it available in the universities list. Enter your administrator password to confirm.
+                </p>
+                <label>
+                  <span>Administrator password</span>
+                  <input
+                    type="password"
+                    value={addPassword}
+                    onChange={(e) => setAddPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    autoFocus
+                    required
+                  />
+                </label>
+                <div className="admin-modal-actions">
+                  <button
+                    type="button"
+                    className="admin-secondary-button"
+                    onClick={() => {
+                      setAddConfirm(false);
+                      setAddPassword("");
+                      setModalError("");
+                    }}
+                    disabled={busy}
+                  >
+                    Back
+                  </button>
+                  <button type="submit" className="admin-primary-button" disabled={busy}>
+                    {busy ? "Verifying…" : "Confirm & add"}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form
+                className="admin-modal-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setModalError("");
+                  setAddPassword("");
+                  setAddConfirm(true);
+                }}
+              >
+                <label>
+                  <span>University name</span>
+                  <input
+                    value={addName}
+                    onChange={(e) => setAddName(e.target.value)}
+                    minLength={2}
+                    maxLength={160}
+                    placeholder="e.g. Addis Ababa University"
+                    autoFocus
+                    required
+                  />
+                </label>
+                <div className="admin-modal-actions">
+                  <button type="button" className="admin-secondary-button" onClick={closeAddModal} disabled={busy}>
+                    Cancel
+                  </button>
+                  <button type="submit" className="admin-primary-button" disabled={busy}>
+                    Add university
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}
 
-      {confirmAction && (
+      {managing && (
         <div
           className="admin-modal-backdrop"
           role="presentation"
           onClick={(e) => {
-            if (e.target === e.currentTarget && !busy) setConfirmAction(null);
+            if (e.target === e.currentTarget) closeManageModal();
           }}
         >
           <div
-            className="admin-modal-panel admin-confirm-modal"
-            role="alertdialog"
+            className="admin-modal-panel"
+            role={confirmMode ? "alertdialog" : "dialog"}
             aria-modal="true"
-            aria-labelledby="university-confirm-title"
+            aria-labelledby="university-manage-title"
           >
             <div className="admin-modal-header">
               <div className="admin-modal-title-wrap">
                 <span
                   className={`admin-modal-icon ${
-                    confirmAction.type === "delete" ? "admin-modal-icon-danger" : "admin-modal-icon-warning"
+                    confirmMode === "delete"
+                      ? "admin-modal-icon-danger"
+                      : confirmMode === "deactivate"
+                        ? "admin-modal-icon-warning"
+                        : ""
                   }`}
                   aria-hidden="true"
                 >
-                  {confirmAction.type === "delete" ? <Trash2 size={18} /> : <AlertTriangle size={18} />}
+                  {confirmMode === "delete" ? (
+                    <Trash2 size={18} />
+                  ) : confirmMode === "deactivate" ? (
+                    <AlertTriangle size={18} />
+                  ) : (
+                    <Building2 size={18} />
+                  )}
                 </span>
                 <div>
-                  <p className="admin-eyebrow">
-                    {confirmAction.type === "delete" ? "Permanent action" : "Confirm status change"}
-                  </p>
-                  <h2 id="university-confirm-title">
-                    {confirmAction.type === "delete" ? "Delete university?" : "Deactivate university?"}
-                  </h2>
+                    <p className="admin-eyebrow">
+                      {confirmMode === "delete"
+                        ? "Permanent action"
+                        : confirmMode
+                          ? "Security verification"
+                          : `${managing.student_count} students`}
+                    </p>
+                    <h2 id="university-manage-title">
+                      {confirmMode === "delete"
+                        ? "Delete university?"
+                        : confirmMode === "deactivate"
+                          ? "Deactivate university?"
+                          : confirmMode === "activate"
+                            ? "Activate university?"
+                            : confirmMode === "save"
+                              ? "Confirm university update"
+                              : managing.name}
+                    </h2>
                 </div>
               </div>
-              <button
-                type="button"
-                className="admin-modal-close"
-                onClick={() => !busy && setConfirmAction(null)}
-                aria-label="Close confirmation dialog"
-              >
-                <X size={16} aria-hidden="true" />
-              </button>
+              <div className="admin-modal-header-actions">
+                {!confirmMode && (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={managing.active}
+                    aria-label={`University status: ${managing.active ? "Active" : "Inactive"}`}
+                    className={`admin-switch ${managing.active ? "is-active" : "is-inactive"}`}
+                    disabled={busy}
+                    onClick={() => enterConfirm(managing.active ? "deactivate" : "activate")}
+                  >
+                    <span className="admin-switch-track" aria-hidden="true">
+                      <span className="admin-switch-thumb" />
+                    </span>
+                    <span className="admin-switch-label">{managing.active ? "Active" : "Inactive"}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="admin-modal-close"
+                  onClick={closeManageModal}
+                  aria-label="Close dialog"
+                >
+                  <X size={16} aria-hidden="true" />
+                </button>
+              </div>
             </div>
 
-            <p className="admin-confirm-copy">
-              {confirmAction.type === "delete" ? (
-                <>
-                  You are about to permanently delete <strong>{confirmAction.university.name}</strong>.
-                  Universities with linked students or educational content cannot be deleted.
-                </>
-              ) : (
-                <>
-                  Deactivating <strong>{confirmAction.university.name}</strong> will hide it from new
-                  student registrations. Existing student profiles will retain this university.
-                </>
-              )}
-            </p>
+            {modalError && (
+              <div className="admin-alert admin-alert-error" role="alert">
+                {modalError}
+              </div>
+            )}
 
-            <div className="admin-modal-actions">
-              <button
-                type="button"
-                className="admin-secondary-button"
-                onClick={() => setConfirmAction(null)}
-                disabled={busy}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className={confirmAction.type === "delete" ? "admin-danger-button" : "admin-warning-button"}
-                disabled={busy}
-                onClick={() =>
-                  confirmAction.type === "delete"
-                    ? void deleteUniversity(confirmAction.university)
-                    : void setUniversityActive(confirmAction.university, false)
-                }
-              >
-                {busy
-                  ? "Processing…"
-                  : confirmAction.type === "delete"
-                    ? "Delete university"
-                    : "Deactivate"}
-              </button>
-            </div>
+            {confirmMode ? (
+              <form className="admin-modal-form" onSubmit={(e) => void submitConfirmedAction(e)}>
+                <p className="admin-confirm-copy">
+                  {confirmMode === "delete" ? (
+                    <>
+                      You are about to permanently delete <strong>{managing.name}</strong>.
+                      Universities with linked students or educational content cannot be deleted.
+                    </>
+                  ) : confirmMode === "deactivate" ? (
+                    <>
+                      Deactivating <strong>{managing.name}</strong> will hide it from new student
+                      registrations. Existing student profiles will retain this university.
+                    </>
+                  ) : confirmMode === "activate" ? (
+                    <>
+                      Activating <strong>{managing.name}</strong> will make it visible for student
+                      registration.
+                    </>
+                  ) : (
+                    <>
+                      Updating the university name to <strong>{editName.trim()}</strong> affects
+                      student profiles and registration options.
+                    </>
+                  )}
+                </p>
+                <label>
+                  <span>Administrator password</span>
+                  <input
+                    type="password"
+                    value={adminPassword}
+                    onChange={(e) => setAdminPassword(e.target.value)}
+                    placeholder="Enter your password"
+                    autoFocus
+                    required
+                  />
+                </label>
+                <div className="admin-modal-actions">
+                  <button
+                    type="button"
+                    className="admin-secondary-button"
+                    onClick={() => {
+                      setConfirmMode(null);
+                      setAdminPassword("");
+                      setModalError("");
+                    }}
+                    disabled={busy}
+                  >
+                    Back
+                  </button>
+                  <button
+                    type="submit"
+                    className={
+                      confirmMode === "delete"
+                        ? "admin-danger-button"
+                        : confirmMode === "deactivate"
+                          ? "admin-warning-button"
+                          : "admin-primary-button"
+                    }
+                    disabled={busy}
+                  >
+                    {busy
+                      ? "Verifying…"
+                      : confirmMode === "delete"
+                        ? "Delete university"
+                        : confirmMode === "deactivate"
+                          ? "Deactivate"
+                          : confirmMode === "activate"
+                            ? "Activate"
+                            : "Confirm & save"}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <>
+                <form
+                  className="admin-modal-form"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    enterConfirm("save");
+                  }}
+                >
+                  <label>
+                    <span>University name</span>
+                    <input
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      minLength={2}
+                      maxLength={160}
+                      required
+                    />
+                  </label>
+                  <div className="admin-manage-footer">
+                    <button
+                      type="button"
+                      className="admin-secondary-button admin-danger-outline-button"
+                      onClick={() => enterConfirm("delete")}
+                      disabled={busy}
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                      <span>Delete</span>
+                    </button>
+                    <div className="admin-modal-actions">
+                      <button
+                        type="button"
+                        className="admin-secondary-button"
+                        onClick={closeManageModal}
+                        disabled={busy}
+                      >
+                        Close
+                      </button>
+                      <button type="submit" className="admin-primary-button" disabled={busy}>
+                        Save changes
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              </>
+            )}
           </div>
         </div>
       )}

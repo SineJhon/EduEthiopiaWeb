@@ -1,5 +1,6 @@
-import { apiActor, apiErrorResponse, apiValidation } from "@/lib/api/auth";
+import { apiActor, apiErrorResponse, apiValidation, verifyAdminPassword } from "@/lib/api/auth";
 import { platformRpc, rpcObject } from "@/lib/platform/rpc";
+
 export async function GET(request: Request) {
   try {
     const actor = await apiActor(request, "admin");
@@ -18,7 +19,10 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => null) as Record<string, unknown> | null;
     const name = typeof body?.name === "string" ? body.name.trim() : "";
     const id = typeof body?.id === "string" ? body.id : null;
+    const password = typeof body?.password === "string" ? body.password : "";
     if (name.length < 2 || name.length > 160) return apiValidation("University name must be 2 to 160 characters.");
+    const authFailure = await verifyAdminPassword(actor.email, password);
+    if (authFailure) return authFailure;
     const { data, error } = await platformRpc(actor.supabase).rpc("admin_save_university", { p_university_id: id, p_name: name });
     if (error) return apiValidation(error.message.includes("already exists") ? "A university with this name already exists." : "University could not be saved.");
     return Response.json({ id: data }, { headers: { "Cache-Control": "private, no-store" } });
@@ -29,8 +33,11 @@ export async function PATCH(request: Request) {
   try {
     const actor = await apiActor(request, "admin");
     const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+    const password = typeof body?.password === "string" ? body.password : "";
     if (typeof body?.id !== "string" || typeof body.active !== "boolean") return apiValidation("University state is invalid.");
     if (body.active === false && body.confirm !== true) return apiValidation("Confirm deactivation before continuing.");
+    const authFailure = await verifyAdminPassword(actor.email, password);
+    if (authFailure) return authFailure;
     const { error } = await platformRpc(actor.supabase).rpc("admin_set_university_active", { p_university_id: body.id, p_active: body.active });
     if (error) return apiValidation("University status could not be updated.");
     return Response.json({ ok: true }, { headers: { "Cache-Control": "private, no-store" } });
@@ -41,9 +48,12 @@ export async function DELETE(request: Request) {
   try {
     const actor = await apiActor(request, "admin");
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+    const password = typeof body?.password === "string" ? body.password : "";
     if (typeof body?.id !== "string" || body.confirm !== true) {
       return apiValidation("Confirm university deletion before continuing.");
     }
+    const authFailure = await verifyAdminPassword(actor.email, password);
+    if (authFailure) return authFailure;
     const { error } = await platformRpc(actor.supabase).rpc("admin_delete_university", {
       p_university_id: body.id,
     });

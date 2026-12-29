@@ -1974,6 +1974,11 @@ html[data-admin-theme="dark"] .admin-switch.is-inactive { background: #36171d; b
 .admin-method-readonly dt { font-size: 10px; font-weight: 750; letter-spacing: .05em; text-transform: uppercase; color: var(--admin-muted); }
 .admin-method-readonly dd { margin: 0; font-size: 14px; font-weight: 700; color: var(--admin-text); overflow-wrap: anywhere; }
 @media(max-width:520px) { .admin-method-readonly { grid-template-columns: 1fr; } }
+.admin-manage-button { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 1px solid color-mix(in srgb, var(--admin-primary) 28%, var(--admin-border)); border-radius: var(--admin-radius-sm); background: var(--admin-primary-soft); color: var(--admin-primary); cursor: pointer; transition: background 150ms ease, color 150ms ease, border-color 150ms ease; }
+.admin-manage-button:hover { background: var(--admin-primary); border-color: var(--admin-primary); color: #fff; }
+.admin-manage-button:focus-visible { outline: 3px solid var(--admin-primary); outline-offset: 2px; }
+.admin-modal-header-actions { display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.admin-manage-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding-top: 8px; border-top: 1px solid var(--admin-outline); }
 .admin-password-input-wrap { position: relative; display: flex; align-items: center; }
 .admin-password-input-wrap input { padding-right: 42px; }
 .admin-password-eye { position: absolute; right: 6px; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: var(--admin-radius-sm); background: transparent; color: var(--admin-muted); cursor: pointer; transition: color 150ms ease, background 150ms ease; }
