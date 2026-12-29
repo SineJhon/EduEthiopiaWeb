@@ -158,7 +158,6 @@ export function StudentDirectory({
           </>
         )}
       </section>
-      <p className="admin-student-privacy-note">Student profiles and entitlement status are shown without authentication credentials.</p>
     </main>
   );
 }

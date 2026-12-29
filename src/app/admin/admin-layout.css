@@ -1030,8 +1030,7 @@ html[data-admin-theme="dark"] .admin-stat-icon-burgundy { background: #35111a; c
   background: var(--admin-surface);
 }
 
-.admin-student-filters label,
-.admin-student-date-group legend {
+.admin-student-filters label {
   color: var(--admin-muted);
   font-size: 11px;
   font-weight: 750;
@@ -1081,235 +1080,6 @@ html[data-admin-theme="dark"] .admin-stat-icon-burgundy { background: #35111a; c
 .admin-student-university-filter {
   flex: 1 1 220px;
   max-width: 300px;
-}
-
-.admin-student-access-filter {
-  flex: 0 1 170px;
-}
-
-.admin-date-field {
-  position: relative;
-  display: grid;
-  gap: 7px;
-  min-width: 0;
-}
-
-.admin-date-label {
-  color: var(--admin-muted);
-  font-size: 11px;
-  font-weight: 750;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.admin-date-trigger-wrap {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.admin-date-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 162px;
-  min-height: 40px;
-  padding: 0 11px;
-  border: 1px solid var(--admin-border);
-  border-radius: var(--admin-radius-sm);
-  background: var(--admin-surface-raised);
-  color: var(--admin-text);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
-}
-
-.admin-date-trigger:hover,
-.admin-date-trigger.is-open {
-  border-color: color-mix(in srgb, var(--admin-primary) 45%, var(--admin-border));
-}
-
-.admin-date-trigger:focus-visible {
-  outline: 3px solid var(--admin-primary);
-  outline-offset: 2px;
-}
-
-.admin-date-trigger-icon {
-  color: var(--admin-primary);
-  flex: 0 0 auto;
-}
-
-.admin-date-trigger-value {
-  flex: 1;
-  text-align: left;
-  font-weight: 600;
-}
-
-.admin-date-trigger-placeholder {
-  flex: 1;
-  text-align: left;
-  color: var(--admin-muted);
-}
-
-.admin-date-trigger-chevron {
-  color: var(--admin-muted);
-  flex: 0 0 auto;
-}
-
-.admin-date-popover {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  z-index: 45;
-  display: grid;
-  gap: 8px;
-  width: 244px;
-  padding: 12px;
-  border: 1px solid var(--admin-border);
-  border-radius: var(--admin-radius-md);
-  background: var(--admin-surface);
-  box-shadow: var(--admin-shadow-md);
-}
-
-.admin-cal-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.admin-cal-nav {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border: 1px solid var(--admin-border);
-  border-radius: var(--admin-radius-sm);
-  background: var(--admin-surface-raised);
-  color: var(--admin-text);
-  cursor: pointer;
-}
-
-.admin-cal-nav:hover {
-  border-color: var(--admin-primary);
-  color: var(--admin-primary);
-}
-
-.admin-cal-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  font-weight: 750;
-  color: var(--admin-text);
-}
-
-.admin-cal-title select {
-  min-height: 24px !important;
-  padding: 0 4px !important;
-  border: 1px solid transparent !important;
-  border-radius: 6px !important;
-  background: transparent !important;
-  color: var(--admin-primary) !important;
-  font-size: 12px !important;
-  font-weight: 750;
-  cursor: pointer;
-}
-
-.admin-cal-weekdays,
-.admin-cal-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 2px;
-  text-align: center;
-}
-
-.admin-cal-weekdays span {
-  padding: 2px 0;
-  color: var(--admin-muted);
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.admin-cal-day {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 28px;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--admin-text);
-  font: inherit;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-}
-
-.admin-cal-day:hover {
-  background: var(--admin-primary-soft);
-  color: var(--admin-primary);
-}
-
-.admin-cal-day.is-today {
-  border-color: color-mix(in srgb, var(--admin-primary) 45%, var(--admin-border));
-}
-
-.admin-cal-day.is-selected {
-  background: var(--admin-primary);
-  color: #fff;
-  font-weight: 700;
-}
-
-.admin-cal-foot {
-  display: flex;
-  justify-content: space-between;
-  padding-top: 6px;
-  border-top: 1px solid var(--admin-outline);
-}
-
-.admin-cal-foot button {
-  padding: 2px 6px;
-  border: 0;
-  background: transparent;
-  color: var(--admin-primary);
-  font: inherit;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.admin-cal-foot button:hover {
-  text-decoration: underline;
-}
-
-.admin-student-date-clear {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 40px;
-  flex: 0 0 auto;
-  border: 1px solid var(--admin-border);
-  border-radius: var(--admin-radius-sm);
-  background: var(--admin-surface-raised);
-  color: var(--admin-muted);
-  cursor: pointer;
-  transition: color 150ms ease, border-color 150ms ease, background 150ms ease;
-}
-
-.admin-student-date-clear:hover {
-  color: var(--admin-text);
-  border-color: var(--admin-muted);
-  background: var(--admin-background);
-}
-
-.admin-student-filter-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 
 .admin-student-filters input,
@@ -1524,17 +1294,12 @@ html[data-admin-theme="dark"] .admin-stat-icon-burgundy { background: #35111a; c
   font-size: 17px;
 }
 
-.admin-student-empty p,
-.admin-student-privacy-note {
+.admin-student-empty p {
   max-width: 660px;
   margin: 0;
   color: var(--admin-muted);
   font-size: 13px;
   line-height: 1.6;
-}
-
-.admin-student-privacy-note {
-  padding: 0 2px;
 }
 
 .admin-student-back-link {
@@ -2034,15 +1799,6 @@ html[data-admin-theme="dark"] .admin-alert-error { background: #351d1d; color: #
 
   .admin-student-university-filter {
     max-width: none;
-  }
-
-  .admin-student-date-group,
-  .admin-student-filter-actions {
-    grid-column: 1 / -1;
-  }
-
-  .admin-student-date-fields {
-    flex-wrap: wrap;
   }
 
   .admin-student-filter-button {

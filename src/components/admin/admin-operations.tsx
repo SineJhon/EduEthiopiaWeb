@@ -21,14 +21,13 @@ function PaymentMethodLogo({ method }: { method: string }) {
 }
 
 type RecordItem = Record<string, unknown>;
-type Section = "payments" | "payment-applications" | "access" | "content" | "audit-logs" | "settings";
+type Section = "payments" | "payment-applications" | "access" | "content" | "settings";
 
 const titles: Record<Section, string> = {
   payments: "Payments",
   "payment-applications": "Payment applications",
   access: "Permanent access",
   content: "Educational content",
-  "audit-logs": "Audit logs",
   settings: "Payment settings",
 };
 
@@ -70,40 +69,6 @@ function EmptyState({
           Reset filters
         </button>
       )}
-    </div>
-  );
-}
-
-function Table({
-  rows,
-  fields,
-  emptyTitle = "No records found",
-  emptyDescription = "Try adjusting your search or filters, or check back later.",
-  onReset,
-}: {
-  rows: RecordItem[];
-  fields: [string, string][];
-  emptyTitle?: string;
-  emptyDescription?: string;
-  onReset?: () => void;
-}) {
-  if (!rows.length) {
-    return <EmptyState title={emptyTitle} description={emptyDescription} onReset={onReset} />;
-  }
-  return (
-    <div className="admin-table-wrap">
-      <table className="admin-table">
-        <thead>
-          <tr>{fields.map(([label]) => <th key={label}>{label}</th>)}</tr>
-        </thead>
-        <tbody>
-          {rows.map((row, i) => (
-            <tr key={String(row.id ?? i)}>
-              {fields.map(([, key]) => <td key={key}>{nice(row[key])}</td>)}
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   );
 }
@@ -172,7 +137,6 @@ export function AdminOperations({ section }: { section: Section }) {
       "payment-applications": "/api/admin/requests",
       access: "/api/admin/entitlements",
       content: "/api/admin/content",
-      "audit-logs": "/api/admin/audit",
     };
     const params = new URLSearchParams({ page: String(page), q: debouncedQuery });
     if (section === "payment-applications") {
@@ -362,10 +326,9 @@ export function AdminOperations({ section }: { section: Section }) {
     <AdminToastStack error={error} notice={notice} onClearError={() => setError("")} onClearNotice={() => setNotice("")} />
     <p className="admin-eyebrow">Administration / {titles[section]}</p>
     <div className="admin-operations-heading"><div><h1 id="admin-operations-title">{titles[section]}</h1><p>{section === "payments" ? "Overview of approved revenue, pending balances, and payment method totals." : section === "payment-applications" ? "Accept, reject, or request resubmission for student payment applications." : "Manage this area using the platform’s protected administration tools."}</p></div>
-      {section === "payments" && <Link className="admin-add-button" href="/admin/payment-applications"><span>Payment applications</span><ArrowUpRight size={15} aria-hidden="true" /></Link>}
-      {section === "payment-applications" && <span className="admin-status-pill">ETB · Manual review</span>}</div>
+      {section === "payments" && <Link className="admin-add-button" href="/admin/payment-applications"><span>Payment applications</span><ArrowUpRight size={15} aria-hidden="true" /></Link>}</div>
     {section === "payments" ? <>
-      <div className="admin-stat-grid admin-payment-stat-grid">{[["Approved total",`${nice(paymentStats.approved_value)} ETB`],["Pending value",`${nice(paymentStats.pending_value)} ETB`],["Approved count",nice(paymentStats.approved_count)],["Rejected count",nice(paymentStats.rejected_count)],["Active permanent access",nice(paymentStats.active_permanent_access)]].map(([label,value])=><article className="admin-stat-card" key={label}><p className="admin-stat-label">{label}</p><p className="admin-stat-value">{value}</p><p className="admin-stat-detail">{label === "Approved total" ? "Approved records only" : "Current Supabase totals"}</p></article>)}</div>
+      <div className="admin-stat-grid admin-payment-stat-grid">{[["Approved total",`${nice(paymentStats.approved_value)} ETB`],["Pending value",`${nice(paymentStats.pending_value)} ETB`],["Approved count",nice(paymentStats.approved_count)],["Rejected count",nice(paymentStats.rejected_count)],["Active permanent access",nice(paymentStats.active_permanent_access)]].map(([label,value])=><article className="admin-stat-card" key={label}><p className="admin-stat-label">{label}</p><p className="admin-stat-value">{value}</p></article>)}</div>
       <section className="admin-operation-card"><h2>Approved and pending totals by method</h2><div className="admin-method-totals-grid">{Array.isArray(paymentStats.by_method)&&(paymentStats.by_method as RecordItem[]).map(item=>{const m = String(item.method); return <article className="admin-method-card" key={m}><div className="admin-method-card-head"><div className="admin-method-brand"><PaymentMethodLogo method={m} /><div><strong>{m}</strong><span>{m === "CBE" ? "Commercial Bank of Ethiopia" : "Ethio telecom mobile money"}</span></div></div><span className="admin-status-pill status-approved">{nice(item.approved_count)} approved</span></div><div className="admin-method-metrics"><div><span>Confirmed revenue</span><strong className="admin-method-confirmed">{nice(item.approved_value)} ETB</strong></div><div><span>Pending review</span><strong className="admin-method-pending">{nice(item.pending_value)} ETB</strong></div></div></article>;})}</div></section>
     </> : section === "settings" ? <section className="admin-operation-grid" aria-label="Payment accounts">
       {methods.map((method) => {
@@ -484,13 +447,9 @@ export function AdminOperations({ section }: { section: Section }) {
                 }}
                 maxLength={100}
                 placeholder={
-                  section === "payment-applications"
+                  section === "payment-applications" || section === "access"
                     ? "Search by student name, email, or reference..."
-                    : section === "access"
-                      ? "Search by student name, email, or reference..."
-                      : section === "content"
-                        ? "Search by title, subject, or module..."
-                        : "Search by administrator, action, or target..."
+                    : "Search by title, subject, or module..."
                 }
                 autoComplete="off"
               />
@@ -540,7 +499,7 @@ export function AdminOperations({ section }: { section: Section }) {
             <ArrowUpRight size={14} aria-hidden="true" />
           </Link>
         </div>
-      </article>)}{!rows.length&&<EmptyState title={query ? "No matching approved students" : "No approved full-access students yet"} description={query ? "Try searching by another student name, email, or payment reference." : "Students appear here once their payment request is approved."} onReset={query ? () => { setQuery(""); setDebouncedQuery(""); setPage(1); } : undefined} />}</div> : <Table rows={rows} fields={[["When","occurred_at"],["Administrator","actor_email"],["Action","action"],["Target","target_type"],["Target ID","target_id"]]} emptyTitle={query ? "No matching audit logs" : "No audit logs recorded yet"} emptyDescription={query ? "Try a different administrator email, action, or target term." : "Administrative actions will be recorded here automatically."} onReset={query ? () => { setQuery(""); setDebouncedQuery(""); setPage(1); } : undefined} />}
+      </article>)}{!rows.length&&<EmptyState title={query ? "No matching approved students" : "No approved full-access students yet"} description={query ? "Try searching by another student name, email, or payment reference." : "Students appear here once their payment request is approved."} onReset={query ? () => { setQuery(""); setDebouncedQuery(""); setPage(1); } : undefined} />}</div> : null}
       {!busy && <div className="admin-pagination"><button disabled={page <= 1} onClick={() => setPage((n) => Math.max(1,n-1))}>Previous</button><span>Page {page} of {totalPages}</span><button disabled={page >= totalPages} onClick={() => setPage((n) => Math.min(totalPages,n+1))}>Next</button></div>}
     </>}
     {methodPasswordModal && (

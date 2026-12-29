@@ -14,7 +14,6 @@ import {
   LogOut,
   Menu,
   Moon,
-  ScrollText,
   Sun,
   UsersRound,
   X,
@@ -28,7 +27,6 @@ const navigation = [
   { label: "Payments", href: "/admin/payments", icon: CreditCard, ready: true },
   { label: "Payment accounts", href: "/admin/settings", icon: Landmark, ready: true },
   { label: "Content management", href: "/admin/content", icon: BookOpen, ready: true },
-  { label: "Audit logs", href: "/admin/audit-logs", icon: ScrollText, ready: true },
   { label: "Administrator settings", href: "/admin/admin-settings", icon: Settings2, ready: true },
 ];
 

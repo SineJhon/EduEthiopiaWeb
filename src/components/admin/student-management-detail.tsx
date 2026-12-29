@@ -45,7 +45,6 @@ export function StudentManagementDetail({
             <dd>{String(student.university_name)}</dd>
           </div>
         </dl>
-        <p>Student profile editing is disabled.</p>
       </section>
 
       <section className="admin-operation-card">
