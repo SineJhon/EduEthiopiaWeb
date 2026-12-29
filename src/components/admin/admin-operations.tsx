@@ -79,6 +79,7 @@ export function AdminOperations({ section }: { section: Section }) {
   const [total, setTotal] = useState(0);
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [requestStatus, setRequestStatus] = useState<"all" | "pending" | "needs_info" | "approved">("all");
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -140,7 +141,7 @@ export function AdminOperations({ section }: { section: Section }) {
     };
     const params = new URLSearchParams({ page: String(page), q: debouncedQuery });
     if (section === "payment-applications") {
-      params.set("status", "");
+      params.set("status", requestStatus === "all" ? "" : requestStatus);
       params.set("method", "");
       params.set("from", "");
       params.set("to", "");
@@ -169,7 +170,7 @@ export function AdminOperations({ section }: { section: Section }) {
       }
     } catch (e) { setError(e instanceof Error ? e.message : "Unable to load records."); }
     finally { setBusy(false); }
-  }, [page, debouncedQuery, section]);
+  }, [page, debouncedQuery, section, requestStatus]);
 
   useEffect(() => { const timer = window.setTimeout(() => { void load(); }, 0); return () => window.clearTimeout(timer); }, [load]);
 
@@ -197,8 +198,10 @@ export function AdminOperations({ section }: { section: Section }) {
       }));
       setNotice(
         decisionModal.action === "needs_info"
-          ? "Request returned for resubmission / more information."
-          : `Request ${decisionModal.action}d.`,
+          ? "Request returned for resubmission."
+          : decisionModal.action === "reject"
+            ? "Request rejected and removed."
+            : "Request approved.",
       );
       setDecisionModal(null);
       setDecisionReason("");
@@ -461,6 +464,32 @@ export function AdminOperations({ section }: { section: Section }) {
             {busy ? "Loading…" : `${total} records`}
           </span>
         </form>
+        {section === "payment-applications" && (
+          <div className="admin-filter-tabs" role="tablist" aria-label="Filter payment applications">
+            {(
+              [
+                ["all", "All"],
+                ["pending", "New"],
+                ["needs_info", "Resubmit"],
+                ["approved", "Approved"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={requestStatus === value}
+                className={`admin-filter-tab${requestStatus === value ? " is-active" : ""}`}
+                onClick={() => {
+                  setRequestStatus(value);
+                  setPage(1);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
       </section>
       {section === "content" && <><div className="admin-stat-grid">{[["All materials",contentStats.total],["Published",contentStats.published],["Free previews",contentStats.free_preview],["Premium",contentStats.premium]].map(([label,value])=><article className="admin-stat-card" key={String(label)}><p className="admin-stat-label">{String(label)}</p><p className="admin-stat-value">{nice(value)}</p></article>)}</div><form className="admin-operation-card admin-content-create" onSubmit={(e) => void createContent(e)}>
         <h2>Add educational material</h2><div className="admin-form-grid">
@@ -470,9 +499,11 @@ export function AdminOperations({ section }: { section: Section }) {
         </div><button className="admin-primary-button" type="submit" disabled={contentSaving}>{contentSaving ? "Saving material…" : "Save as draft"}</button>
       </form></>}
       {busy ? <div className="admin-empty-state admin-empty-card" role="status"><span className="admin-empty-icon" aria-hidden="true"><CircleDashed size={18} /></span><div className="admin-empty-copy"><strong>Loading {titles[section].toLowerCase()}…</strong><p>Fetching the latest records from Supabase.</p></div></div> : error ? null : section === "payment-applications" ? <>
-        {!rows.length ? <EmptyState title={query ? "No matching payment requests" : "No payment requests yet"} description={query ? "No payment requests match your current search." : "Student payment submissions will appear here for review."} onReset={query ? () => { setQuery(""); setDebouncedQuery(""); setPage(1); } : undefined} /> : <div className="admin-review-list">{rows.map((row) => <article className="admin-review-card" key={String(row.id)}>
+        {!rows.length ? <EmptyState title={query || requestStatus !== "all" ? "No matching payment requests" : "No payment requests yet"} description={query || requestStatus !== "all" ? "No payment requests match your current search or filter." : "Student payment submissions will appear here for review."} onReset={query || requestStatus !== "all" ? () => { setQuery(""); setDebouncedQuery(""); setRequestStatus("all"); setPage(1); } : undefined} /> : <div className="admin-review-list">{rows.map((row) => <article className="admin-review-card" key={String(row.id)}>
           <div><strong>{nice(row.student_name)}</strong><span>{nice(row.student_email)} · {nice(row.university)}</span></div><div><strong>{nice(row.amount)} {nice(row.currency)}</strong><span>{nice(row.method)} · {nice(row.reference)}</span></div><div><span className={`admin-status-pill status-${String(row.status)}`}>{nice(row.status)}</span><span>{nice(row.created_at)}</span></div>
-          <div className="admin-review-actions"><Link href={`/admin/payments/${String(row.id)}`}>Review</Link>{(row.status === "pending" || row.status === "needs_info") && <><button type="button" onClick={() => openDecision(row.id, row.student_name, "approve")}>Approve</button><button type="button" onClick={() => openDecision(row.id, row.student_name, "needs_info")}>Request resubmit</button><button type="button" className="admin-danger-outline-button" onClick={() => openDecision(row.id, row.student_name, "reject")}>Reject</button></>}</div>
+          {row.status !== "approved" && (
+            <div className="admin-review-actions"><Link href={`/admin/payments/${String(row.id)}`}>Review</Link><button type="button" onClick={() => openDecision(row.id, row.student_name, "approve")}>Approve</button><button type="button" onClick={() => openDecision(row.id, row.student_name, "needs_info")}>Request resubmit</button><button type="button" className="admin-danger-outline-button" onClick={() => openDecision(row.id, row.student_name, "reject")}>Reject</button></div>
+          )}
         </article>)}</div>}
       </> : section === "content" ? <div className="admin-review-list">{rows.map((row) => <article className="admin-review-card" key={String(row.id)}>
         <div><strong>{nice(row.title)}</strong><span>{nice(row.subject)} · {nice(row.module)}</span><span>{nice(row.content_type)} · {row.is_free_preview ? "Free preview" : "Premium"}</span></div><div><span>{nice(row.university)}</span><span>{nice(row.file_name ?? "No file")}</span><span>{nice(row.mime_type)} · {row.file_size ? `${Math.ceil(Number(row.file_size)/1024)} KB` : "—"}</span></div><div><span className={`admin-status-pill status-${String(row.status)}`}>{nice(row.status)}</span><span>{nice(row.updated_at)}</span></div>

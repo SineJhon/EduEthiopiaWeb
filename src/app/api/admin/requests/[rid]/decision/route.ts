@@ -17,7 +17,11 @@ export async function POST(request: Request, context: { params: Promise<{ rid: s
       p_request_id: rid, p_action: action, p_reason: reason,
     });
     if (error) return apiValidation("The request may already be reviewed or the decision is invalid.", 409);
-    return Response.json(rpcObject(data));
+    const result = rpcObject(data);
+    if (action === "reject" && typeof result.receipt_path === "string" && result.receipt_path.length > 0) {
+      await actor.supabase.storage.from("payment-receipts").remove([result.receipt_path]).catch(() => undefined);
+    }
+    return Response.json(result);
   } catch (error) {
     return apiErrorResponse(error);
   }

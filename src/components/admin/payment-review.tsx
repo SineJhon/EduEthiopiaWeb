@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, ExternalLink, X } from "lucide-react";
 import { AdminToastStack } from "@/components/admin/admin-toast";
@@ -19,6 +20,7 @@ function formatValue(value: unknown) {
 }
 
 export function PaymentReview({ id }: { id: string }) {
+  const router = useRouter();
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(true);
@@ -69,12 +71,14 @@ export function PaymentReview({ id }: { id: string }) {
       if (!r.ok) {
         throw new Error(String((body.error as Detail | undefined)?.message ?? "Decision failed."));
       }
+      if (decisionAction === "reject") {
+        router.replace("/admin/payment-applications");
+        return;
+      }
       const nextStatus =
         decisionAction === "needs_info"
           ? "needs_info"
-          : decisionAction === "approve"
-            ? "approved"
-            : "rejected";
+          : "approved";
       setNotice("Decision recorded.");
       setDetail((old) => (old ? { ...old, status: nextStatus } : old));
       setDecisionAction(null);

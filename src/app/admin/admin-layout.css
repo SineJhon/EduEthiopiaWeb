@@ -1683,6 +1683,11 @@ html[data-admin-theme="dark"] .status-rejected,html[data-admin-theme="dark"] .st
 .admin-review-section-head .admin-secondary-button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; font-size: 12px; text-decoration: none; }
 .admin-review-decision-bar { padding-top: 16px; border-top: 1px solid var(--admin-outline); }
 .admin-review-decision-bar .admin-primary-button { margin-top: 0; }
+.admin-filter-tabs { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--admin-outline); background: var(--admin-surface); }
+.admin-filter-tab { min-height: 34px; padding: 0 14px; border: 1px solid var(--admin-border); border-radius: 999px; background: var(--admin-surface-raised); color: var(--admin-muted); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; transition: background 150ms ease, color 150ms ease, border-color 150ms ease; }
+.admin-filter-tab:hover { border-color: color-mix(in srgb, var(--admin-primary) 40%, var(--admin-border)); color: var(--admin-text); }
+.admin-filter-tab.is-active { border-color: var(--admin-primary); background: var(--admin-primary); color: #fff; }
+@media (max-width: 640px) { .admin-filter-tabs { padding: 12px 14px; } }
 .admin-form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
 .admin-form-wide { grid-column: 1/-1; }
 .admin-content-create { display: grid; gap: 14px; }
