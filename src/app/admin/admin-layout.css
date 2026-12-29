@@ -1889,8 +1889,28 @@ html[data-admin-theme="dark"] .status-rejected,html[data-admin-theme="dark"] .st
 .admin-table tbody tr { transition: background 140ms ease; }
 .admin-table tbody tr:hover { background: color-mix(in srgb, var(--admin-primary-soft) 35%, var(--admin-surface)); }
 .admin-table tbody tr:last-child td,.admin-table tbody tr:last-child th { border-bottom: 0; }
-.admin-pagination { display: flex; justify-content: flex-end; align-items: center; gap: 12px; color: var(--admin-muted); font-size: 13px; }
+.admin-pagination { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-md); background: var(--admin-surface); color: var(--admin-muted); font-size: 13px; }
 .admin-pagination button:disabled { cursor: not-allowed; opacity: .5; }
+.admin-recent-list { display: grid; gap: 0; margin: 10px 0 0; padding: 0; list-style: none; }
+.admin-recent-list li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--admin-outline); }
+.admin-recent-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+.admin-recent-list li > div { display: grid; gap: 2px; min-width: 0; }
+.admin-recent-list a { color: var(--admin-text); font-weight: 700; text-decoration: none; }
+.admin-recent-list a:hover { color: var(--admin-primary); text-decoration: underline; }
+.admin-recent-list span { color: var(--admin-muted); font-size: 12px; }
+.admin-recent-meta { justify-items: end; text-align: right; flex: 0 0 auto; }
+.admin-recent-meta strong { font-size: 13px; font-weight: 750; color: var(--admin-text); font-variant-numeric: tabular-nums; }
+.admin-content-edit { grid-column: 1 / -1; margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--admin-outline); }
+.admin-content-edit summary { display: inline-flex; align-items: center; padding: 6px 12px; border: 1px solid var(--admin-border); border-radius: var(--admin-radius-sm); background: var(--admin-surface-raised); color: var(--admin-primary); font-size: 12px; font-weight: 700; cursor: pointer; list-style: none; }
+.admin-content-edit summary:hover { border-color: var(--admin-primary); background: var(--admin-primary-soft); }
+.admin-content-edit[open] summary { margin-bottom: 14px; }
+.admin-review-detail-card { display: grid; gap: 20px; }
+.admin-review-section { display: grid; gap: 12px; padding-top: 16px; border-top: 1px solid var(--admin-outline); }
+.admin-review-section-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.admin-review-section-head h3, .admin-review-section h3 { margin: 0; font-size: 15px; }
+.admin-review-section-head .admin-secondary-button { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; font-size: 12px; text-decoration: none; }
+.admin-review-decision-bar { padding-top: 16px; border-top: 1px solid var(--admin-outline); }
+.admin-review-decision-bar .admin-primary-button { margin-top: 0; }
 .admin-form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
 .admin-form-wide { grid-column: 1/-1; }
 .admin-content-create { display: grid; gap: 14px; }
