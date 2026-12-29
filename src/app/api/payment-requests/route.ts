@@ -26,6 +26,7 @@ export async function POST(request: Request) {
     const method = String(form.get("method") ?? "");
     const reference = String(form.get("reference") ?? "").trim();
     const idempotencyKey = String(form.get("idempotency_key") ?? "").trim();
+    const overwrite = String(form.get("overwrite") ?? "") === "true";
     const receipt = form.get("receipt");
     if (planId !== 1 || !["CBE", "Telebirr"].includes(method) || reference.length > 120
       || idempotencyKey.length < 8 || idempotencyKey.length > 100 || !(receipt instanceof File)) {
@@ -38,26 +39,40 @@ export async function POST(request: Request) {
     });
     if (uploadError) return apiValidation("The receipt could not be uploaded. Check the file and try again.", 400);
     uploadedPath = path;
-    const { data, error } = await platformRpc(actor.supabase).rpc("student_submit_payment", {
+    const rpcName = overwrite ? "student_overwrite_payment" : "student_submit_payment";
+    const { data, error } = await platformRpc(actor.supabase).rpc(rpcName, {
       p_method: method, p_reference: reference, p_receipt_path: path, p_idempotency_key: idempotencyKey,
     });
     if (error) {
       await actor.supabase.storage.from("payment-receipts").remove([path]);
       uploadedPath = undefined;
+      if (error.message.toLowerCase().includes("active payment request")) {
+        return Response.json(
+          { error: { code: "active_request_exists", message: "A receipt is already uploaded and awaiting review. Confirm if you want to overwrite it." } },
+          { status: 409 },
+        );
+      }
       return apiValidation("The payment request could not be submitted. Confirm the payment method is active and try again.", 400);
     }
     const result = rpcObject(data);
     if (result.created === false) {
       await actor.supabase.storage.from("payment-receipts").remove([path]);
       uploadedPath = undefined;
+    } else if (result.overwritten === true && typeof result.old_receipt_path === "string" && result.old_receipt_path.length > 0) {
+      await actor.supabase.storage.from("payment-receipts").remove([result.old_receipt_path]).catch(() => undefined);
     }
     return Response.json({
       id: result.id,
       status: result.status,
       amount: result.amount,
       currency: result.currency,
-      message: result.created === false ? "This submission was already received." : "Request submitted. Access remains pending until administrator review.",
-    }, { status: result.created === false ? 200 : 201 });
+      overwritten: result.overwritten === true,
+      message: result.overwritten === true
+        ? "Receipt overwritten and submitted for administrator review."
+        : result.created === false
+          ? "This submission was already received."
+          : "Request submitted. Access remains pending until administrator review.",
+    }, { status: result.created === false || result.overwritten === true ? 200 : 201 });
   } catch (error) {
     if (actor && uploadedPath) await actor.supabase.storage.from("payment-receipts").remove([uploadedPath]).catch(() => undefined);
     if (error instanceof Error && error.message.includes("file")) return apiValidation(error.message);

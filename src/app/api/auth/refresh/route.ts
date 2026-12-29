@@ -1,7 +1,7 @@
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null) as Record<string, unknown> | null;
   const refreshToken = body?.refresh_token;
-  if (typeof refreshToken !== "string" || refreshToken.length < 20 || refreshToken.length > 4096) {
+  if (typeof refreshToken !== "string" || refreshToken.trim().length < 8 || refreshToken.length > 4096) {
     return Response.json({ error: { code: "validation_error", message: "A valid refresh token is required." } }, { status: 400 });
   }
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

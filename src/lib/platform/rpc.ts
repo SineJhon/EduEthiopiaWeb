@@ -10,7 +10,7 @@ type PlatformRpcClient = {
   rpc(name: "admin_payment_methods", args?: Record<string, never>): PromiseLike<RpcResponse>;
   rpc(name: "admin_save_payment_method_details", args: { p_method: string; p_account_holder: string; p_account_identifier: string; p_instructions: string; p_additional_info: string; p_active: boolean; p_display_order: number }): PromiseLike<RpcResponse>;
   rpc(name: "admin_update_payment_method", args: { p_method: string; p_account_holder: string; p_account_identifier: string; p_instructions: string; p_active: boolean }): PromiseLike<RpcResponse>;
-  rpc(name: "student_submit_payment", args: { p_method: string; p_reference: string; p_receipt_path: string; p_idempotency_key: string }): PromiseLike<RpcResponse>;
+  rpc(name: "student_submit_payment" | "student_overwrite_payment", args: { p_method: string; p_reference: string; p_receipt_path: string; p_idempotency_key: string }): PromiseLike<RpcResponse>;
   rpc(name: "student_resubmit_payment", args: { p_request_id: string; p_reference: string; p_receipt_path: string }): PromiseLike<RpcResponse>;
   rpc(name: "student_list_payment_requests", args?: Record<string, never>): PromiseLike<RpcResponse>;
   rpc(name: "admin_list_payment_requests", args: { p_status?: string | null; p_search?: string | null } & PageArgs): PromiseLike<RpcResponse>;
