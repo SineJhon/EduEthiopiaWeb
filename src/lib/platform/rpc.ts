@@ -29,6 +29,8 @@ type PlatformRpcClient = {
   rpc(name: "admin_save_content", args: { p_content_id: string | null; p_title: string; p_description: string; p_subject: string; p_module: string; p_content_type: string; p_university_id: string | null }): PromiseLike<RpcResponse>;
   rpc(name: "admin_set_content_state", args: { p_content_id: string; p_status: string }): PromiseLike<RpcResponse>;
   rpc(name: "admin_list_content_management", args: { p_status: string; p_search: string | null; p_university_id: string | null; p_subject: string | null; p_content_type: string; p_access: string; p_sort: string; p_page: number; p_page_size: number }): PromiseLike<RpcResponse>;
+  rpc(name: "admin_list_videos", args: { p_status: string; p_search: string | null; p_category: string | null; p_subject: string | null; p_sort: string; p_page: number; p_page_size: number }): PromiseLike<RpcResponse>;
+  rpc(name: "student_list_published_videos", args: { p_category: string | null; p_subject: string | null; p_search: string | null; p_page: number; p_page_size: number }): PromiseLike<RpcResponse>;
   rpc(name: "admin_set_content_access_tier", args: { p_content_id: string; p_is_free_preview: boolean }): PromiseLike<RpcResponse>;
   rpc(name: "admin_find_file_blob", args: { p_sha256: string }): PromiseLike<RpcResponse>;
   rpc(name: "admin_attach_content_file", args: { p_content_id: string; p_storage_path: string; p_file_name: string; p_mime_type: string; p_file_size: number; p_sha256: string }): PromiseLike<RpcResponse>;

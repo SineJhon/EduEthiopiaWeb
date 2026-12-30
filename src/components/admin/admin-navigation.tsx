@@ -16,6 +16,7 @@ import {
   Moon,
   Sun,
   UsersRound,
+  Video,
   X,
 } from "lucide-react";
 import { logoutAction } from "@/app/actions/auth";
@@ -27,6 +28,7 @@ const navigation = [
   { label: "Payments", href: "/admin/payments", icon: CreditCard, ready: true },
   { label: "Payment accounts", href: "/admin/settings", icon: Landmark, ready: true },
   { label: "Content management", href: "/admin/content", icon: BookOpen, ready: true },
+  { label: "Videos", href: "/admin/videos", icon: Video, ready: true },
   { label: "Administrator settings", href: "/admin/admin-settings", icon: Settings2, ready: true },
 ];
 
